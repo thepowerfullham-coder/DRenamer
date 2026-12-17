@@ -62,6 +62,8 @@ try
         var order = phase == "run-2" ? new[] { true, false } : new[] { false, true };
         foreach (var gpu in order)
         {
+            var profile = new OcrPerformanceProfile();
+            using var activeProfile = profile.Activate();
             var clock = Stopwatch.StartNew();
             for (var index = 0; index < pdfs.Length; index++)
             {
@@ -86,6 +88,10 @@ try
             }
             clock.Stop();
             Console.WriteLine($"{phase} {(gpu ? "DirectML" : "CPU")}: {clock.ElapsedMilliseconds} ms");
+            var label = $"{phase} {(gpu ? "DirectML" : "CPU")}";
+            var stages = new[] { "PdfOpen", "PdfRender", "FindLines", "Tensor", "OnnxRun", "Decode", "SessionInit" };
+            Console.WriteLine($"{label} stages ms: {string.Join("; ", stages.Select(s => $"{s}={profile.Milliseconds(s)}"))}");
+            Console.WriteLine($"{label} workload: OnnxCalls={profile.OnnxCalls}; Widths={profile.WidthCount}; MinWidth={profile.MinWidth}; MaxWidth={profile.MaxWidth}; Width320Calls={profile.Width320Calls}; Width320RunMs={profile.Width320Milliseconds}");
             if (phase != "warmup") (gpu ? gpuTimes : cpuTimes).Add(clock.ElapsedMilliseconds);
         }
     }

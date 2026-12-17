@@ -64,6 +64,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
         List<Line> FindLines(Raster image)
         {
+            using var timing = OcrPerformanceProfile.Measure("FindLines");
             var rows = new int[image.Height];
             for (var y = 0; y < image.Height; y++)
             for (var x = 0; x < image.Width; x++)
@@ -204,6 +205,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
         internal Model(string language, int? gpuIndex)
         {
+            using var timing = OcrPerformanceProfile.Measure("SessionInit");
             using var options = new SessionOptions { IntraOpNumThreads = 2 };
             if (gpuIndex is int index)
             {
@@ -224,34 +226,43 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            var height = line.Bottom - line.Top;
-            var margin = Math.Max(1, height / 6);
-            var scale = (height + 2 * margin) / (double)ImageHeight;
-            var resizedWidth = Math.Clamp((int)Math.Ceiling((line.Right - line.Left + 2 * margin) / scale), 1, 1280);
-            var scaleX = Math.Max(scale, (line.Right - line.Left + 2 * margin) / (double)resizedWidth);
-            var width = Math.Max(320, resizedWidth);
-            var input = new DenseTensor<float>([1, 3, ImageHeight, width]);
-            var values = input.Buffer.Span;
-            var plane = width * ImageHeight;
-            for (var y = 0; y < ImageHeight; y++)
-            for (var x = 0; x < resizedWidth; x++)
+            DenseTensor<float> input;
+            int width;
+            using (OcrPerformanceProfile.Measure("Tensor"))
             {
-                var sourceX = line.Left - margin + (x + .5) * scaleX - .5;
-                var sourceY = line.Top - margin + (y + .5) * scale - .5;
-                var ix = (int)Math.Floor(sourceX);
-                var iy = (int)Math.Floor(sourceY);
-                var fx = (float)(sourceX - ix);
-                var fy = (float)(sourceY - iy);
-                for (var channel = 0; channel < 3; channel++)
+                var height = line.Bottom - line.Top;
+                var margin = Math.Max(1, height / 6);
+                var scale = (height + 2 * margin) / (double)ImageHeight;
+                var resizedWidth = Math.Clamp((int)Math.Ceiling((line.Right - line.Left + 2 * margin) / scale), 1, 1280);
+                var scaleX = Math.Max(scale, (line.Right - line.Left + 2 * margin) / (double)resizedWidth);
+                width = Math.Max(320, resizedWidth);
+                input = new DenseTensor<float>([1, 3, ImageHeight, width]);
+                var values = input.Buffer.Span;
+                var plane = width * ImageHeight;
+                for (var y = 0; y < ImageHeight; y++)
+                for (var x = 0; x < resizedWidth; x++)
                 {
-                    var top = Sample(ix, iy, channel) * (1 - fx) + Sample(ix + 1, iy, channel) * fx;
-                    var bottom = Sample(ix, iy + 1, channel) * (1 - fx) + Sample(ix + 1, iy + 1, channel) * fx;
-                    values[channel * plane + y * width + x] = (top * (1 - fy) + bottom * fy) / 127.5f - 1;
+                    var sourceX = line.Left - margin + (x + .5) * scaleX - .5;
+                    var sourceY = line.Top - margin + (y + .5) * scale - .5;
+                    var ix = (int)Math.Floor(sourceX);
+                    var iy = (int)Math.Floor(sourceY);
+                    var fx = (float)(sourceX - ix);
+                    var fy = (float)(sourceY - iy);
+                    for (var channel = 0; channel < 3; channel++)
+                    {
+                        var top = Sample(ix, iy, channel) * (1 - fx) + Sample(ix + 1, iy, channel) * fx;
+                        var bottom = Sample(ix, iy + 1, channel) * (1 - fx) + Sample(ix + 1, iy + 1, channel) * fx;
+                        values[channel * plane + y * width + x] = (top * (1 - fy) + bottom * fy) / 127.5f - 1;
+                    }
                 }
             }
 
-            using var output = session.Run([NamedOnnxValue.CreateFromTensor(inputName, input)]);
+            IDisposableReadOnlyCollection<DisposableNamedOnnxValue> result;
+            using (OcrPerformanceProfile.Measure("OnnxRun", width))
+                result = session.Run([NamedOnnxValue.CreateFromTensor(inputName, input)]);
+            using var output = result;
             token.ThrowIfCancellationRequested();
+            using var decode = OcrPerformanceProfile.Measure("Decode");
             var probabilities = output.Single().AsTensor<float>();
             var classes = probabilities.Dimensions[2];
             if (classes != alphabet.Length) throw new InvalidDataException("PP-OCR model alphabet does not match its output.");

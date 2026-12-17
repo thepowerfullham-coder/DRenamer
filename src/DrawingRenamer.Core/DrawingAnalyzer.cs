@@ -434,6 +434,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
 
     private static PdfDocument? OpenTextDocument(Stream input, bool ocrEnabled)
     {
+        using var timing = OcrPerformanceProfile.Measure("PdfOpen");
         try { return PdfDocument.Open(input); }
         catch (PdfDocumentFormatException) when (ocrEnabled) { return null; }
     }

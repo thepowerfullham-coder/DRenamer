@@ -1,0 +1,51 @@
+using System.Diagnostics;
+
+namespace DrawingRenamer;
+
+// Optional diagnostics for the synchronous benchmark only. No inputs or OCR text are recorded.
+public sealed class OcrPerformanceProfile
+{
+    [ThreadStatic] private static OcrPerformanceProfile? current;
+    private readonly Dictionary<string, long> totals = new();
+    private readonly Dictionary<int, (int Count, long Ticks)> widths = new();
+
+    public IDisposable Activate()
+    {
+        var scope = new Activation(current);
+        current = this;
+        return scope;
+    }
+
+    internal static TimingScope Measure(string stage, int width = 0) =>
+        current is { } profile ? new(profile, stage, width, Stopwatch.GetTimestamp()) : default;
+
+    public long Milliseconds(string stage) => AsMilliseconds(totals.GetValueOrDefault(stage));
+    public int OnnxCalls => widths.Values.Sum(x => x.Count);
+    public int WidthCount => widths.Count;
+    public int Width320Calls => widths.GetValueOrDefault(320).Count;
+    public long Width320Milliseconds => AsMilliseconds(widths.GetValueOrDefault(320).Ticks);
+    public int MinWidth => widths.Count == 0 ? 0 : widths.Keys.Min();
+    public int MaxWidth => widths.Count == 0 ? 0 : widths.Keys.Max();
+
+    private static long AsMilliseconds(long ticks) => (long)Math.Round(ticks * 1000d / Stopwatch.Frequency);
+
+    private sealed class Activation(OcrPerformanceProfile? previous) : IDisposable
+    {
+        public void Dispose() => current = previous;
+    }
+
+    internal readonly struct TimingScope(OcrPerformanceProfile? profile, string stage, int width, long started) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (profile is null) return;
+            var elapsed = Stopwatch.GetTimestamp() - started;
+            profile.totals[stage] = profile.totals.GetValueOrDefault(stage) + elapsed;
+            if (width > 0)
+            {
+                var old = profile.widths.GetValueOrDefault(width);
+                profile.widths[width] = (old.Count + 1, old.Ticks + elapsed);
+            }
+        }
+    }
+}

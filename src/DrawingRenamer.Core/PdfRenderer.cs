@@ -148,6 +148,7 @@ public sealed class PdfRenderer
     internal Raster Render(string path, int number, Area crop, int maxEdge, CancellationToken token, int turn,
         PageAlignment? alignment = null)
     {
+        using var timing = OcrPerformanceProfile.Measure("PdfRender");
         if (!crop.IsValid || number < 1 || maxEdge is < 32 or > 4096)
             throw new ArgumentOutOfRangeException(nameof(crop));
         token.ThrowIfCancellationRequested();
