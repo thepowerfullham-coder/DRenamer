@@ -20,15 +20,40 @@ try
         return 2;
     }
     Console.WriteLine($"SelectedAdapter: {selected[0].Name}; DxgiIndex={selected[0].DxgiIndex}");
-    var pdfs = Directory.EnumerateFiles(args[0], "*.pdf", SearchOption.TopDirectoryOnly)
-        .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Take(5).ToArray();
-    if (pdfs.Length == 0)
+    var candidates = Directory.EnumerateFiles(args[0], "*.pdf", SearchOption.TopDirectoryOnly)
+        .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Take(12).ToArray();
+    if (candidates.Length == 0)
     {
         Console.WriteLine("ERROR: No PDF files found in the selected folder.");
         return 2;
     }
-    Console.WriteLine($"Files: {pdfs.Length} (first five, no filenames or OCR output in report)");
     var analyzer = new DrawingAnalyzer();
+    var cpuOptions = new RecognitionOptions(Languages: "rus") { ReadSheetNumber = true, DetectPageAlignment = true };
+    var gpuOptions = cpuOptions with { UseGpu = true, GpuAdapterName = selected[0].Name };
+    var eligible = new List<string>();
+    var screened = 0;
+    var skipped = 0;
+    // Screen outside the timer; text-layer PDFs and scans with no OCR candidate
+    // are not evidence of GPU throughput. Both modes use the same fixed subset.
+    foreach (var file in candidates)
+    {
+        screened++;
+        var result = analyzer.Analyze(file, cpuOptions, default);
+        if (!result.Candidates.Any(c => c.OcrConfidence.HasValue))
+        {
+            skipped++;
+            continue;
+        }
+        eligible.Add(file);
+        if (eligible.Count == 5) break;
+    }
+    var pdfs = eligible.ToArray();
+    Console.WriteLine($"Files: {pdfs.Length}; Screened={screened}; SkippedNoOcr={skipped} (no filenames or OCR output)");
+    if (pdfs.Length == 0)
+    {
+        Console.WriteLine("ERROR: None of the screened PDFs produced an OCR result. Use readable image-only scans.");
+        return 4;
+    }
     var reference = new string?[pdfs.Length];
     var cpuTimes = new List<long>();
     var gpuTimes = new List<long>();
@@ -40,10 +65,7 @@ try
             var clock = Stopwatch.StartNew();
             for (var index = 0; index < pdfs.Length; index++)
             {
-                var res = analyzer.Analyze(pdfs[index], new RecognitionOptions(Languages: "rus") {
-                    UseGpu = gpu, GpuAdapterName = selected[0].Name,
-                    ReadSheetNumber = true, DetectPageAlignment = true
-                }, default);
+                var res = analyzer.Analyze(pdfs[index], gpu ? gpuOptions : cpuOptions, default);
                 if (res.OcrGpuFellBackToCpu)
                 {
                     Console.WriteLine("ERROR: DirectML fell back to CPU; timings cannot be compared.");
