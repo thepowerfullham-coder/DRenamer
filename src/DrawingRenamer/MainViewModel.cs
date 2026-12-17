@@ -69,7 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var settings = new AppSettings(ThemeIndex, SeparatorInput, OcrEnabled, Languages, TemplatePath,
                 scannerInbox?.Folder, ScannerWatchEnabled, ScannerCreatedAfter, SplitScanBatches, AutoPrepareScans, RequireName,
-                CheckUpdatesOnStartup, CheckDesignations, DesignationMasks.ToArray());
+                CheckUpdatesOnStartup, CheckDesignations, DesignationMasks.ToArray(), UseGpu);
             if (await SaveSettingsFileAsync(settings)) ReportSettings("Настройки сохранены.");
         });
     }
@@ -112,6 +112,7 @@ public sealed partial class MainViewModel : ObservableObject
         ThemeIndex = settings.ThemeIndex;
         SeparatorInput = settings.Separator;
         OcrEnabled = settings.OcrEnabled;
+        UseGpu = settings.UseGpu;
         Languages = settings.Languages;
         SetTemplates(null);
         SetScannerFolder(settings.ScannerFolder);
@@ -152,6 +153,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void ReportSettings(string message) => SettingsMessage = Message = message;
     partial void OnThemeIndexChanged(int value) => SettingsMessage = "";
     partial void OnOcrEnabledChanged(bool value) => SettingsMessage = "";
+    partial void OnUseGpuChanged(bool value) => SettingsMessage = "";
     partial void OnLanguagesChanged(string value) => SettingsMessage = "";
     partial void OnAutoPrepareScansChanged(bool value) => SettingsMessage = "";
     partial void OnCheckUpdatesOnStartupChanged(bool value) => SettingsMessage = "";
@@ -188,7 +190,7 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? cancellation;
     private string separator = "_";
     private static readonly string DataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DrawingRenamer");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DrawingRenamer-GPU");
     public RenameService Renamer { get; internal init; }
     public ObservableCollection<DocumentRow> Rows { get; } = [];
     [ObservableProperty] internal partial IReadOnlyList<MergeProposal> MergeProposals { get; set; } = [];
@@ -202,6 +204,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial double Progress { get; set; }
     [ObservableProperty] public partial string Message { get; set; } = "Добавьте PDF-файлы или папку.";
     [ObservableProperty] public partial bool OcrEnabled { get; set; } = true;
+    [ObservableProperty] public partial bool UseGpu { get; set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LanguageIndex))]
     public partial string Languages { get; set; } = "rus";
@@ -219,7 +222,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var row in Rows) row.Separator = value;
     }
     public string? TemplatePath { get; private set; }
-    private RecognitionOptions Options => new(OcrEnabled, Languages);
+    private RecognitionOptions Options => new(OcrEnabled, Languages) { UseGpu = UseGpu };
 
     public void SetTemplates(string? path)
     {
@@ -738,6 +741,7 @@ public sealed partial class MainViewModel : ObservableObject
                 }
                 var savedPageAlignments = await Task.Run(Renamer.SavedPageAlignments, operation.Token);
                 var processed = 0;
+                var gpuFallback = false;
                 for (var index = 0; index < batch.Length; index++)
                 {
                     operation.Token.ThrowIfCancellationRequested();
@@ -754,6 +758,7 @@ public sealed partial class MainViewModel : ObservableObject
                     var result = await Task.Run(() => analyzer.Analyze(row.Source,
                         options with { ReadSheetNumber = true, DetectPageAlignment = true,
                             SavedPageAlignments = savedPageAlignments }, operation.Token));
+                    gpuFallback |= result.OcrGpuFellBackToCpu;
                     (Dictionary<int, PageAlignment> Edits, string Message)? prepared = null;
                     if (prepareScans && result.Status != RecognitionStatus.Error && result.SourceHash is not null)
                     {
@@ -808,7 +813,8 @@ public sealed partial class MainViewModel : ObservableObject
                 analysisClock.Stop();
                 var detail = MergeProposals.Count == 0 ? $"Сохранено подтверждённых: {batch.Length - processed}"
                     : $"Предложения к объединению: {MergeProposals.Count}";
-                Message = $"Распознано: {processed} · Потраченное время {AnalysisElapsed} · {detail}";
+                Message = $"Распознано: {processed} · Потраченное время {AnalysisElapsed} · {detail}" +
+                    (gpuFallback ? " · GPU недоступен для части или всех сканов, использован CPU." : "");
                 log?.Info("Analysis", $"Completed. Processed={processed}; Preserved={batch.Length - processed}; ElapsedMs={analysisClock.ElapsedMilliseconds}");
             });
         }

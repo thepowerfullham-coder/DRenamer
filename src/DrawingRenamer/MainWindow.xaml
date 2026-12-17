@@ -35,14 +35,14 @@
             <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid>
-            <TextBlock Text="Drawing Renamer" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Text="Drawing Renamer GPU Preview" Style="{StaticResource TitleTextBlockStyle}" />
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                 <Button x:Name="OpenPdfButton" Content="Открыть PDF" Click="OpenPdf" IsEnabled="False"
                         ToolTipService.ToolTip="Открыть выбранный файл с диска в PDF-программе Windows"/>
                 <Button x:Name="PrintPdfButton" Content="Печать" Click="PrintPdf" IsEnabled="False"
                         ToolTipService.ToolTip="Выбрать принтер и параметры печати сохранённого PDF. Правки предпросмотра сначала сохраните переименованием."/>
                 <Button Content="Журнал" Click="ShowHistory"/>
-                <Button x:Name="UpdatesButton" Content="Обновления" Click="UpdatesClicked"
+                <Button x:Name="UpdatesButton" Visibility="Collapsed" Content="Обновления" Click="UpdatesClicked"
                         AutomationProperties.LiveSetting="Polite"
                         ToolTipService.ToolTip="Проверить обновления Drawing Renamer на GitHub"/>
                 <Button x:Name="SettingsButton" Content="Настройки">
@@ -51,7 +51,7 @@
                             <ContentControl x:Name="SettingsContainer" IsTabStop="False">
                             <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Spacing="10" MinWidth="260" MaxWidth="340" Padding="0,0,12,0">
-                                <CheckBox Content="Проверять обновления при запуске"
+                                <CheckBox Visibility="Collapsed" Content="Проверять обновления при запуске"
                                           IsChecked="{x:Bind ViewModel.CheckUpdatesOnStartup, Mode=TwoWay}"/>
                                 <ComboBox Header="Тема" SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
                                     <ComboBoxItem Content="Системная"/><ComboBoxItem Content="Светлая"/>
@@ -105,6 +105,9 @@
                                 </Expander>
                                 <ToggleSwitch Header="Распознавание OCR" IsOn="{x:Bind ViewModel.OcrEnabled, Mode=TwoWay}"
                                               OnContent="Включено" OffContent="Выключено"/>
+                                <ToggleSwitch Header="Устройство распознавания OCR" IsOn="{x:Bind ViewModel.UseGpu, Mode=TwoWay}"
+                                              IsEnabled="{x:Bind ViewModel.OcrEnabled, Mode=OneWay}" OnContent="GPU (DirectML)" OffContent="CPU"
+                                              ToolTipService.ToolTip="При недоступности DirectML распознавание продолжится на CPU. Фактический режим записывается в журнал."/>
                                 <ComboBox Header="Языки OCR" SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}">
                                     <ComboBoxItem Content="Русский" Tag="rus"/>
                                     <ComboBoxItem Content="Русский и английский" Tag="rus+eng"/>

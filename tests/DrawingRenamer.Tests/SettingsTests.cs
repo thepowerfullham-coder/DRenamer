@@ -16,6 +16,7 @@ public sealed class SettingsTests : IDisposable
         first.ScannerWatchEnabled = true;
         first.ScannerCreatedAfter = DateTimeOffset.Now.AddHours(-3);
         first.SplitScanBatches = true;
+        first.UseGpu = true;
         first.AutoPrepareScans = true;
         first.RequireName = true;
         first.CheckDesignations = true;
@@ -36,6 +37,8 @@ public sealed class SettingsTests : IDisposable
         Assert.True(restored.ScannerWatchEnabled);
         Assert.Equal(first.ScannerCreatedAfter, restored.ScannerCreatedAfter);
         Assert.True(restored.SplitScanBatches);
+        Assert.True(restored.UseGpu);
+        Assert.True((await restored.LoadRecognitionOptionsAsync()).UseGpu);
         Assert.True(restored.AutoPrepareScans);
         Assert.True(restored.RequireName);
         Assert.True(restored.CheckDesignations);

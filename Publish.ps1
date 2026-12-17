@@ -1,6 +1,6 @@
 param(
     [string]$VcRedistDirectory,
-    [string]$Output = "$PSScriptRoot/artifacts/DrawingRenamer-win-x64"
+    [string]$Output = "$PSScriptRoot/artifacts/DrawingRenamer-GPU-win-x64"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,12 +42,14 @@ $docs = New-Item -ItemType Directory -Path (Join-Path $Output 'docs') -Force
 Copy-Item -LiteralPath "$PSScriptRoot/docs/screenshot.jpg" -Destination $docs.FullName -Force
 Copy-Item -LiteralPath "$PSScriptRoot/docs/readme" -Destination $docs.FullName -Recurse -Force
 Copy-Item -LiteralPath "$PSScriptRoot/docs/template-example.json" -Destination $docs.FullName -Force
+Copy-Item -LiteralPath "$PSScriptRoot/docs/GPU-preview.md" -Destination $docs.FullName -Force
 $licenseDocs = New-Item -ItemType Directory -Path (Join-Path $docs.FullName 'licenses') -Force
 Copy-Item -LiteralPath "$PSScriptRoot/docs/licenses/README.md" -Destination $licenseDocs.FullName -Force
 
 $required = @('DrawingRenamer.exe', 'DrawingRenamer.pri', 'coreclr.dll', 'pdfium.dll',
     'DrawingRenamer.Updater.exe', 'DrawingRenamer.Updater.dll', 'DrawingRenamer.Updater.runtimeconfig.json',
-    'onnxruntime.dll', 'onnxruntime_providers_shared.dll',
+    'onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'DirectML.dll',
+    'licenses/directml/LICENSE.txt', 'licenses/directml/ThirdPartyNotices.txt',
     'ppocr/en_PP-OCRv5_rec_mobile.onnx', 'ppocr/eslav_PP-OCRv5_rec_mobile.onnx',
     'licenses/ppocr.txt', 'licenses/onnxruntime/LICENSE.txt', 'licenses/onnxruntime/ThirdPartyNotices.txt')
 foreach ($file in $required) {

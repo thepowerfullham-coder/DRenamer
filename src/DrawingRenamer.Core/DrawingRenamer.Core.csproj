@@ -7,9 +7,13 @@
     <InternalsVisibleTo Include="DrawingRenamer.Tests" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="bblanchon.PDFium.Win32" Version="157.0.8100" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.AI.DirectML" Version="1.15.4" GeneratePathProperty="true" ExcludeAssets="build" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/bin/x64-win/DirectML.dll" Link="DirectML.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == 'win-x64' Or $([MSBuild]::IsOSPlatform('Windows'))" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/LICENSE.txt" Link="licenses/directml/LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/ThirdPartyNotices.txt" Link="licenses/directml/ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Assets/ppocr/*.onnx" Link="ppocr/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/LICENSE" Link="licenses/onnxruntime/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/ThirdPartyNotices.txt" Link="licenses/onnxruntime/ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)/LICENSE" Link="licenses/onnxruntime/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)/ThirdPartyNotices.txt" Link="licenses/onnxruntime/ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -5,11 +5,12 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 
 namespace DrawingRenamer;
 
-internal sealed class PpOcrReader(string languages)
+internal sealed class PpOcrReader(string languages, bool useGpu = false, DiagnosticLog? log = null)
 {
-    private static readonly Lazy<Model> EastSlavic = new(() => new("eslav"));
-    private static readonly Lazy<Model> English = new(() => new("en"));
+    private static readonly Backend EastSlavic = new("eslav");
+    private static readonly Backend English = new("en");
     private static readonly double[] Shears = [.20, .27, .35];
+    internal bool FellBackToCpu { get; private set; }
     private readonly bool russian = languages.Split('+').Contains("rus");
 
     internal (string Text, double Confidence, double Score) Read(Raster raster, int turn, CancellationToken token,
@@ -17,7 +18,7 @@ internal sealed class PpOcrReader(string languages)
     {
         token.ThrowIfCancellationRequested();
         var upright = raster.Orient(turn);
-        var model = (russian ? EastSlavic : English).Value;
+        var model = russian ? EastSlavic : English;
         var best = Recognize(upright, model);
         if (best.Confidence < .97 && best.Text.Length > 0)
         {
@@ -33,7 +34,7 @@ internal sealed class PpOcrReader(string languages)
 
         if (preferEnglish && languages == "rus+eng" && !best.Text.Any(IsCyrillic))
         {
-            var english = Recognize(upright, English.Value);
+            var english = Recognize(upright, English);
             if (english.Score > best.Score) best = english;
         }
 
@@ -41,7 +42,7 @@ internal sealed class PpOcrReader(string languages)
         if (russian) best.Text = PreferCyrillic(best.Text);
         return best;
 
-        (string Text, double Confidence, double Score) Recognize(Raster image, Model recognizer)
+        (string Text, double Confidence, double Score) Recognize(Raster image, Backend recognizer)
         {
             token.ThrowIfCancellationRequested();
             var lines = FindLines(image);
@@ -49,7 +50,7 @@ internal sealed class PpOcrReader(string languages)
 
             var height = lines.Max(line => line.Bottom - line.Top);
             var readings = lines.Where(line => line.Bottom - line.Top >= height * .35)
-                .Select(line => recognizer.ReadLine(image, line, token))
+                .Select(line => recognizer.ReadLine(image, line, token, useGpu, log, () => FellBackToCpu = true))
                 .Where(line => line.Text.Length > 0).ToArray();
             if (readings.Length == 0) return ("", 0, 0);
 
@@ -125,22 +126,84 @@ internal sealed class PpOcrReader(string languages)
 
     private readonly record struct Line(int Left, int Top, int Right, int Bottom);
 
-    private sealed class Model
+    private sealed class Backend(string language)
+    {
+        private readonly Lazy<Model> cpu = new(() => new(language, false));
+        private readonly Lazy<Model> gpu = new(() => new(language, true));
+        private readonly object gpuGate = new();
+        private string? fallback;
+        private int reportedCpu;
+        private bool reportedGpu;
+        private bool reportedFallback;
+
+        internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token,
+            bool useGpu, DiagnosticLog? log, Action onFallback)
+        {
+            if (useGpu)
+            {
+                // ONNX Runtime allows only one Run at a time per DirectML session.
+                lock (gpuGate)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (fallback is null)
+                    {
+                        try
+                        {
+                            var result = gpu.Value.ReadLine(image, line, token);
+                            if (!reportedGpu && log is not null)
+                            {
+                                log.Info("OCR.Device", $"Model={language}; Requested=GPU; Active=DirectML");
+                                reportedGpu = true;
+                            }
+                            return result;
+                        }
+                        catch (Exception ex) when (ex is OnnxRuntimeException or DllNotFoundException or
+                            EntryPointNotFoundException or PlatformNotSupportedException or BadImageFormatException)
+                        {
+                            fallback = ex.Message;
+                            if (gpu.IsValueCreated) gpu.Value.Dispose();
+                        }
+                    }
+                    onFallback();
+                    if (!reportedFallback && log is not null)
+                    {
+                        log.Warning("OCR.Device", $"Model={language}; Requested=GPU; Active=CPU; Fallback={fallback}");
+                        reportedFallback = true;
+                    }
+                }
+            }
+            else if (log is not null && Interlocked.Exchange(ref reportedCpu, 1) == 0)
+                log.Info("OCR.Device", $"Model={language}; Requested=CPU; Active=CPU");
+
+            return cpu.Value.ReadLine(image, line, token);
+        }
+    }
+
+    private sealed class Model : IDisposable
     {
         private const int ImageHeight = 48;
         private readonly InferenceSession session;
         private readonly string inputName;
         private readonly string[] alphabet;
 
-        internal Model(string language)
+        internal Model(string language, bool useGpu)
         {
             using var options = new SessionOptions { IntraOpNumThreads = 2 };
+            if (useGpu)
+            {
+                if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("DirectML requires Windows.");
+                options.EnableMemoryPattern = false;
+                options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
+                options.AppendExecutionProvider_DML(0);
+            }
             var path = Path.Combine(AppContext.BaseDirectory, "ppocr", $"{language}_PP-OCRv5_rec_mobile.onnx");
             session = new InferenceSession(path, options);
             inputName = session.InputNames.Single();
             var characters = session.ModelMetadata.CustomMetadataMap["character"];
             alphabet = ["", .. characters.TrimEnd('\r', '\n').Split('\n').Select(c => c.TrimEnd('\r')), " "];
         }
+
+        public void Dispose() => session.Dispose();
 
         internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token)
         {

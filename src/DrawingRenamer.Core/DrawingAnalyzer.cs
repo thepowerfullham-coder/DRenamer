@@ -10,6 +10,7 @@ public enum RecognitionStatus { Ready, Review, Missing, Error }
 public sealed record RecognitionOptions(bool OcrEnabled = true, string Languages = "rus+eng",
     IReadOnlyList<TitleTemplate>? Templates = null)
 {
+    public bool UseGpu { get; init; }
     public bool ReadSheetNumber { get; init; }
     public bool DetectPageAlignment { get; init; }
     public IReadOnlyDictionary<string, IReadOnlySet<int>>? SavedPageAlignments { get; init; }
@@ -27,6 +28,7 @@ public sealed record Candidate(string Designation, string Name, int Page, int Tu
 public sealed record RecognitionResult(RecognitionStatus Status, int PageCount, IReadOnlyList<Candidate> Candidates,
     string Diagnostic)
 {
+    public bool OcrGpuFellBackToCpu { get; init; }
     public string? SourceHash { get; init; }
     public IReadOnlyDictionary<int, PageAlignment>? PageAlignments { get; init; }
     public IReadOnlyDictionary<int, int>? PageTurns { get; init; }
@@ -51,7 +53,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         var failed = 0;
         var locatedTitle = false;
         string? failure = null;
-        var ocr = new PpOcrReader(options.Languages);
+        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log);
         var templates = options.Templates ?? TitleTemplate.Defaults;
         string? sourceHash;
         try
@@ -246,7 +248,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             log?.Error("Recognition", $"Failed. Source={path}; Pages={pages}; ElapsedMs={clock.ElapsedMilliseconds}", ex);
-            return new(RecognitionStatus.Error, pages, [], Diagnostic(ex));
+            return new(RecognitionStatus.Error, pages, [], Diagnostic(ex)) { OcrGpuFellBackToCpu = ocr.FellBackToCpu };
         }
         // A readable scan stamp takes precedence over OCR noise from other tables on that page.
         var readableScanPages = matches.Where(c => c.OcrConfidence is not null &&
@@ -318,7 +320,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             .ToDictionary(group => group.Key, group => group.First().Turn);
         foreach (var group in layoutTurns.GroupBy(layout => layout.Page).Where(group => group.Select(layout => layout.Turn).Distinct().Count() == 1))
             pageTurns.TryAdd(group.Key, group.First().Turn);
-        return new(status, pages, pairs, diagnostic) { SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns };
+        return new(status, pages, pairs, diagnostic) { SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns, OcrGpuFellBackToCpu = ocr.FellBackToCpu };
     }
 
     private int? ReadSheetNumber(string path, Candidate candidate, IReadOnlyList<LocatedTitle> layouts,
@@ -371,7 +373,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             throw new ArgumentException("Укажите графу «Обозначение». Наименование можно не выделять.", nameof(regions));
         using var input = File.OpenRead(path);
         using var document = OpenTextDocument(input, options.OcrEnabled);
-        var ocr = new PpOcrReader(options.Languages);
+        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log);
         var sheet = document is null ? null : new PdfSheet(document.GetPage(page));
         var candidate = ReadText(sheet, page, regions, turn, false);
         return candidate.Designation.Length > 0 && (!regions.Name.IsValid || candidate.Name.Length > 0) || !options.OcrEnabled ? candidate :

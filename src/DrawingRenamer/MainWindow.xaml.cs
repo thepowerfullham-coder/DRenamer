@@ -98,7 +98,7 @@ public sealed partial class MainWindow : Window
         Root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(QueuePointerReleased), true);
         Root.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(QueueCaptureLost), true);
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        Title = version is null ? "Drawing Renamer" : $"Drawing Renamer v{version.ToString(3)}";
+        Title = version is null ? "Drawing Renamer GPU Preview" : $"Drawing Renamer GPU Preview v{version.ToString(3)}";
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "DrawingRenamer.ico"));
         AppWindow.Resize(new(1320, 820));
         ViewModel.PropertyChanged += ViewModelChanged;
@@ -118,7 +118,6 @@ public sealed partial class MainWindow : Window
                 {
                     settingsLoaded = true;
                     await ViewModel.LoadSettingsAsync();
-                    if (!closing) StartUpdates();
                 }
                 await RefreshDocumentsAsync();
             }
