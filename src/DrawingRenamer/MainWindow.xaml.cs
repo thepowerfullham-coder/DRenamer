@@ -16,6 +16,8 @@ using Windows.Storage.Streams;
 using Windows.Graphics.Imaging;
 using WinRT.Interop;
 using Path = System.IO.Path;
+using DesktopFileOpenPicker = Microsoft.Windows.Storage.Pickers.FileOpenPicker;
+using DesktopFolderPicker = Microsoft.Windows.Storage.Pickers.FolderPicker;
 
 namespace DrawingRenamer;
 
@@ -352,28 +354,29 @@ public sealed partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private FileOpenPicker FilePicker(string extension)
+    private DesktopFileOpenPicker FilePicker(string extension)
     {
-        var picker = new FileOpenPicker();
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+        // The WinRT picker is unavailable in elevated sessions.
+        var picker = new DesktopFileOpenPicker(AppWindow.Id);
         picker.FileTypeFilter.Add(extension);
         return picker;
     }
 
     private async void PickFiles(object sender, RoutedEventArgs e)
     {
+        if (!CanChangeDocuments) return;
         choosingDocuments = true;
         UpdateCommands();
         try
         {
             var files = await FilePicker(".pdf").PickMultipleFilesAsync();
-            if (!closing && files.Count > 0)
+            if (!closing && files is { Count: > 0 })
                 await ViewModel.AddDocumentsAsync(files.Select(file => file.Path));
         }
         catch (Exception ex)
         {
             App.Log.Error("FilePicker", "Cannot pick documents.", ex);
-            ViewModel.Message = $"Не удалось открыть выбор файлов ({ex.GetType().Name}).";
+            ViewModel.Message = $"Не удалось открыть выбор файлов ({ex.GetType().Name}, 0x{unchecked((uint)ex.HResult):X8}).";
         }
         finally { choosingDocuments = false; if (!closing) UpdateCommands(); }
     }
@@ -396,7 +399,7 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             App.Log.Error("FolderPicker", "Cannot pick document/scanner folder.", ex);
-            ViewModel.Message = $"Не удалось выбрать папку ({ex.GetType().Name}).";
+            ViewModel.Message = $"Не удалось выбрать папку ({ex.GetType().Name}, 0x{unchecked((uint)ex.HResult):X8}).";
         }
         finally { choosingDocuments = false; if (!closing) UpdateCommands(); }
     }
@@ -519,9 +522,7 @@ public sealed partial class MainWindow : Window
 
     private async Task<string?> PickFolderPathAsync()
     {
-        var picker = new FolderPicker();
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-        picker.FileTypeFilter.Add("*");
+        var picker = new DesktopFolderPicker(AppWindow.Id);
         return (await picker.PickSingleFolderAsync())?.Path;
     }
 
@@ -1551,13 +1552,13 @@ public sealed partial class MainWindow : Window
         var choice = await dialog.ShowAsync();
         if (choice == ContentDialogResult.None || closing) return;
         var newFile = choice == ContentDialogResult.Primary;
-        var file = newFile ? await PickNewTemplateFileAsync() : await FilePicker(".json").PickSingleFileAsync();
-        if (file is null || closing) return;
+        var filePath = newFile ? (await PickNewTemplateFileAsync())?.Path : (await FilePicker(".json").PickSingleFileAsync())?.Path;
+        if (filePath is null || closing) return;
 
         template = template with { Name = templateName.Text.Trim() };
-        await Task.Run(() => template.Save(file.Path, newFile));
-        App.Log.Info("Templates", $"Saved. Path={file.Path}; NewFile={newFile}");
-        var active = string.Equals(Path.GetFullPath(file.Path), ViewModel.TemplatePath, StringComparison.OrdinalIgnoreCase);
+        await Task.Run(() => template.Save(filePath, newFile));
+        App.Log.Info("Templates", $"Saved. Path={filePath}; NewFile={newFile}");
+        var active = string.Equals(Path.GetFullPath(filePath), ViewModel.TemplatePath, StringComparison.OrdinalIgnoreCase);
         ViewModel.Message = active ? "Шаблон сохранён и будет применён при следующем распознавании."
             : "Шаблон сохранён. Его можно загрузить в настройках.";
     }
@@ -1672,7 +1673,7 @@ public sealed partial class MainWindow : Window
                 catch (Exception ex)
                 {
                     App.Log.Error("FolderPicker", "Cannot pick destination.", ex);
-                    pickerError = $"Не удалось выбрать папку ({ex.GetType().Name}).";
+                    pickerError = $"Не удалось выбрать папку ({ex.GetType().Name}, 0x{unchecked((uint)ex.HResult):X8}).";
                 }
                 continue;
             }
