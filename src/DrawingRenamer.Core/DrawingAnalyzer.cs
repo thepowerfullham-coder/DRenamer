@@ -11,6 +11,7 @@ public sealed record RecognitionOptions(bool OcrEnabled = true, string Languages
     IReadOnlyList<TitleTemplate>? Templates = null)
 {
     public bool UseGpu { get; init; }
+    public string? GpuAdapterName { get; init; }
     public bool ReadSheetNumber { get; init; }
     public bool DetectPageAlignment { get; init; }
     public IReadOnlyDictionary<string, IReadOnlySet<int>>? SavedPageAlignments { get; init; }
@@ -53,7 +54,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         var failed = 0;
         var locatedTitle = false;
         string? failure = null;
-        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log);
+        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log, options.GpuAdapterName);
         var templates = options.Templates ?? TitleTemplate.Defaults;
         string? sourceHash;
         try
@@ -373,7 +374,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             throw new ArgumentException("Укажите графу «Обозначение». Наименование можно не выделять.", nameof(regions));
         using var input = File.OpenRead(path);
         using var document = OpenTextDocument(input, options.OcrEnabled);
-        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log);
+        var ocr = new PpOcrReader(options.Languages, options.UseGpu, log, options.GpuAdapterName);
         var sheet = document is null ? null : new PdfSheet(document.GetPage(page));
         var candidate = ReadText(sheet, page, regions, turn, false);
         return candidate.Designation.Length > 0 && (!regions.Name.IsValid || candidate.Name.Length > 0) || !options.OcrEnabled ? candidate :

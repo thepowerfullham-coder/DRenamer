@@ -108,6 +108,9 @@
                                 <ToggleSwitch Header="Устройство распознавания OCR" IsOn="{x:Bind ViewModel.UseGpu, Mode=TwoWay}"
                                               IsEnabled="{x:Bind ViewModel.OcrEnabled, Mode=OneWay}" OnContent="GPU (DirectML)" OffContent="CPU"
                                               ToolTipService.ToolTip="При недоступности DirectML распознавание продолжится на CPU. Фактический режим записывается в журнал."/>
+                                <ComboBox Header="Видеокарта для OCR" ItemsSource="{x:Bind ViewModel.GpuAdapterChoices}"
+                                          SelectedIndex="{x:Bind ViewModel.GpuAdapterIndex, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind ViewModel.UseGpu, Mode=OneWay}"/>
                                 <ComboBox Header="Языки OCR" SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}">
                                     <ComboBoxItem Content="Русский" Tag="rus"/>
                                     <ComboBoxItem Content="Русский и английский" Tag="rus+eng"/>

@@ -69,7 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var settings = new AppSettings(ThemeIndex, SeparatorInput, OcrEnabled, Languages, TemplatePath,
                 scannerInbox?.Folder, ScannerWatchEnabled, ScannerCreatedAfter, SplitScanBatches, AutoPrepareScans, RequireName,
-                CheckUpdatesOnStartup, CheckDesignations, DesignationMasks.ToArray(), UseGpu);
+                CheckUpdatesOnStartup, CheckDesignations, DesignationMasks.ToArray(), UseGpu, GpuAdapterName);
             if (await SaveSettingsFileAsync(settings)) ReportSettings("Настройки сохранены.");
         });
     }
@@ -113,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
         SeparatorInput = settings.Separator;
         OcrEnabled = settings.OcrEnabled;
         UseGpu = settings.UseGpu;
+        GpuAdapterIndex = Array.FindIndex(GpuAdapterChoices, x => string.Equals(x, settings.GpuAdapterName, StringComparison.OrdinalIgnoreCase));
         Languages = settings.Languages;
         SetTemplates(null);
         SetScannerFolder(settings.ScannerFolder);
@@ -205,6 +206,20 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial string Message { get; set; } = "Добавьте PDF-файлы или папку.";
     [ObservableProperty] public partial bool OcrEnabled { get; set; } = true;
     [ObservableProperty] public partial bool UseGpu { get; set; }
+    public string[] GpuAdapterChoices { get; } = ["Выберите видеокарту", .. OcrGpuAdapters.Enumerate()
+        .GroupBy(adapter => adapter.Name, StringComparer.OrdinalIgnoreCase)
+        .Where(group => group.Count() == 1).Select(group => group.Key)];
+    private int gpuAdapterIndex;
+    public int GpuAdapterIndex
+    {
+        get => gpuAdapterIndex;
+        set
+        {
+            if (SetProperty(ref gpuAdapterIndex, value > 0 && value < GpuAdapterChoices.Length ? value : 0))
+                SettingsMessage = "";
+        }
+    }
+    private string? GpuAdapterName => GpuAdapterIndex > 0 ? GpuAdapterChoices[GpuAdapterIndex] : null;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LanguageIndex))]
     public partial string Languages { get; set; } = "rus";
@@ -222,7 +237,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var row in Rows) row.Separator = value;
     }
     public string? TemplatePath { get; private set; }
-    private RecognitionOptions Options => new(OcrEnabled, Languages) { UseGpu = UseGpu };
+    private RecognitionOptions Options => new(OcrEnabled, Languages) { UseGpu = UseGpu, GpuAdapterName = GpuAdapterName };
 
     public void SetTemplates(string? path)
     {

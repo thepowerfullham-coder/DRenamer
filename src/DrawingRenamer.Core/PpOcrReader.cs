@@ -5,7 +5,7 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 
 namespace DrawingRenamer;
 
-internal sealed class PpOcrReader(string languages, bool useGpu = false, DiagnosticLog? log = null)
+internal sealed class PpOcrReader(string languages, bool useGpu = false, DiagnosticLog? log = null, string? gpuAdapterName = null)
 {
     private static readonly Backend EastSlavic = new("eslav");
     private static readonly Backend English = new("en");
@@ -50,7 +50,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
             var height = lines.Max(line => line.Bottom - line.Top);
             var readings = lines.Where(line => line.Bottom - line.Top >= height * .35)
-                .Select(line => recognizer.ReadLine(image, line, token, useGpu, log, () => FellBackToCpu = true))
+                .Select(line => recognizer.ReadLine(image, line, token, useGpu, gpuAdapterName, log, () => FellBackToCpu = true))
                 .Where(line => line.Text.Length > 0).ToArray();
             if (readings.Length == 0) return ("", 0, 0);
 
@@ -128,8 +128,11 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
     private sealed class Backend(string language)
     {
-        private readonly Lazy<Model> cpu = new(() => new(language, false));
-        private readonly Lazy<Model> gpu = new(() => new(language, true));
+        private readonly Lazy<Model> cpu = new(() => new(language, null));
+        private Model? gpu;
+        private OcrGpuAdapter? adapter;
+        private string? configuredName;
+        private bool configured;
         private readonly object gpuGate = new();
         private string? fallback;
         private int reportedCpu;
@@ -137,7 +140,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         private bool reportedFallback;
 
         internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token,
-            bool useGpu, DiagnosticLog? log, Action onFallback)
+            bool useGpu, string? gpuAdapterName, DiagnosticLog? log, Action onFallback)
         {
             if (useGpu)
             {
@@ -145,14 +148,26 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                 lock (gpuGate)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (fallback is null)
+                    if (!configured || !string.Equals(configuredName, gpuAdapterName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        gpu?.Dispose();
+                        gpu = null;
+                        configuredName = gpuAdapterName;
+                        configured = true;
+                        adapter = string.IsNullOrWhiteSpace(gpuAdapterName) ? null :
+                            OcrGpuAdapters.FindUnique(OcrGpuAdapters.Enumerate(), gpuAdapterName);
+                        fallback = adapter is null ? "Выбранный адаптер DXGI не указан, отсутствует или неоднозначен." : null;
+                        reportedGpu = reportedFallback = false;
+                    }
+                    if (adapter is { } selected && fallback is null)
                     {
                         try
                         {
-                            var result = gpu.Value.ReadLine(image, line, token);
+                            gpu ??= new Model(language, selected.DxgiIndex);
+                            var result = gpu.ReadLine(image, line, token);
                             if (!reportedGpu && log is not null)
                             {
-                                log.Info("OCR.Device", $"Model={language}; Requested=GPU; Active=DirectML");
+                                log.Info("OCR.Device", $"Model={language}; Requested=GPU; Active=DirectML; Adapter={selected.Name}; DxgiIndex={selected.DxgiIndex}");
                                 reportedGpu = true;
                             }
                             return result;
@@ -161,7 +176,8 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                             EntryPointNotFoundException or PlatformNotSupportedException or BadImageFormatException)
                         {
                             fallback = ex.Message;
-                            if (gpu.IsValueCreated) gpu.Value.Dispose();
+                            gpu?.Dispose();
+                            gpu = null;
                         }
                     }
                     onFallback();
@@ -186,15 +202,15 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         private readonly string inputName;
         private readonly string[] alphabet;
 
-        internal Model(string language, bool useGpu)
+        internal Model(string language, int? gpuIndex)
         {
             using var options = new SessionOptions { IntraOpNumThreads = 2 };
-            if (useGpu)
+            if (gpuIndex is int index)
             {
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("DirectML requires Windows.");
                 options.EnableMemoryPattern = false;
                 options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
-                options.AppendExecutionProvider_DML(0);
+                options.AppendExecutionProvider_DML(index);
             }
             var path = Path.Combine(AppContext.BaseDirectory, "ppocr", $"{language}_PP-OCRv5_rec_mobile.onnx");
             session = new InferenceSession(path, options);
