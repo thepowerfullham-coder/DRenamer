@@ -8,6 +8,9 @@ namespace DrawingRenamer;
 
 public sealed partial class MainViewModel : ObservableObject
 {
+    internal static bool LeanPreviewEnabled { get; } =
+        string.Equals(Environment.GetEnvironmentVariable("DRENAMER_ADAPTIVE_LEAN_OCR"), "1", StringComparison.Ordinal);
+    internal static string DataFolderName => LeanPreviewEnabled ? "DrawingRenamer-LeanPreview" : "DrawingRenamer-GPU";
     private readonly string settingsPath;
     private readonly DiagnosticLog? log;
     public MainViewModel(string? settingsPath = null, DiagnosticLog? log = null)
@@ -193,7 +196,7 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? cancellation;
     private string separator = "_";
     private static readonly string DataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DrawingRenamer-GPU");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
     public RenameService Renamer { get; internal init; }
     public ObservableCollection<DocumentRow> Rows { get; } = [];
     [ObservableProperty] internal partial IReadOnlyList<MergeProposal> MergeProposals { get; set; } = [];
@@ -240,7 +243,13 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var row in Rows) row.Separator = value;
     }
     public string? TemplatePath { get; private set; }
-    private RecognitionOptions Options => new(OcrEnabled, Languages) { UseGpu = UseGpu, GpuAdapterName = GpuAdapterName, AdaptiveOcr = AdaptiveOcr };
+    private RecognitionOptions Options => Recognition(OcrEnabled, Languages, UseGpu, GpuAdapterName, AdaptiveOcr, LeanPreviewEnabled);
+
+    internal static RecognitionOptions Recognition(bool enabled, string languages, bool gpu, string? adapter,
+        bool faded, bool lean) => new(enabled, languages)
+        {
+            UseGpu = gpu, GpuAdapterName = adapter, AdaptiveOcr = faded && !lean, AdaptiveLeanReview = lean
+        };
 
     public void SetTemplates(string? path)
     {

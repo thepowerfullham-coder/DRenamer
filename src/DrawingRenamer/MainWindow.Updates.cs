@@ -15,6 +15,7 @@ public sealed partial class MainWindow
 
     private void StartUpdates()
     {
+        if (MainViewModel.LeanPreviewEnabled) return;
         if (Environment.GetCommandLineArgs() is [_, "--updated", var value] &&
             Guid.TryParseExact(value, "N", out var id) &&
             File.Exists(Path.Combine(StagePath(id), "backup", "release-files.txt")))
@@ -58,7 +59,7 @@ public sealed partial class MainWindow
 
     private async void UpdatesClicked(object sender, RoutedEventArgs e)
     {
-        if (!CanChangeDocuments || printWindow is not null || checkingUpdates || cropSearch is not null) return;
+        if (MainViewModel.LeanPreviewEnabled || !CanChangeDocuments || printWindow is not null || checkingUpdates || cropSearch is not null) return;
         if (availableUpdate is not { } release)
         {
             await CheckUpdatesAsync(automatic: false);

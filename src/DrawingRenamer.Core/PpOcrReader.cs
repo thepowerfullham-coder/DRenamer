@@ -11,10 +11,13 @@ internal readonly record struct OcrReading(string Text, double Confidence, doubl
     internal static OcrReading Empty => new("", 0, 0, "");
 }
 
-internal sealed class PpOcrReader(string languages, bool useGpu = false, DiagnosticLog? log = null, string? gpuAdapterName = null)
+internal sealed class PpOcrReader(string languages, bool useGpu = false, DiagnosticLog? log = null,
+    string? gpuAdapterName = null, bool officialWeights = false)
 {
     private static readonly Backend EastSlavic = new("eslav");
     private static readonly Backend English = new("en");
+    private static readonly Backend OfficialEastSlavic = new("eslav", official: true);
+    private static readonly Backend OfficialEnglish = new("en", official: true);
     private static readonly double[] Shears = [.20, .27, .35];
     internal bool FellBackToCpu { get; private set; }
     private readonly bool russian = languages.Split('+').Contains("rus");
@@ -35,7 +38,9 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
     {
         token.ThrowIfCancellationRequested();
         var upright = raster.Orient(turn);
-        var model = !russian || (recoveryPass && preferEnglish && languages == "rus+eng") ? English : EastSlavic;
+        var englishModel = officialWeights ? OfficialEnglish : English;
+        var model = !russian || (recoveryPass && preferEnglish && languages == "rus+eng") ? englishModel
+            : officialWeights ? OfficialEastSlavic : EastSlavic;
         var best = Recognize(upright, model, allowFocusSource && !singleLine);
         if (!recoveryPass && best.Confidence < .97 && best.Text.Length > 0)
         {
@@ -51,7 +56,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
         if (!recoveryPass && preferEnglish && languages == "rus+eng" && !best.Text.Any(IsCyrillic))
         {
-            var english = Recognize(upright, English, allowFocusSource && !singleLine);
+            var english = Recognize(upright, englishModel, allowFocusSource && !singleLine);
             if (english.Score > best.Score) best = english;
         }
 
@@ -154,9 +159,9 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
     private readonly record struct Line(int Left, int Top, int Right, int Bottom);
 
-    private sealed class Backend(string language)
+    private sealed class Backend(string language, bool official = false)
     {
-        private readonly Lazy<Model> cpu = new(() => new(language, null));
+        private readonly Lazy<Model> cpu = new(() => new(language, null, official));
         private Model? gpu;
         private OcrGpuAdapter? adapter;
         private string? configuredName;
@@ -191,7 +196,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                     {
                         try
                         {
-                            gpu ??= new Model(language, selected.DxgiIndex);
+                            gpu ??= new Model(language, selected.DxgiIndex, official);
                             var result = gpu.ReadLine(image, line, token, captureTokens, allowProjection);
                             if (!reportedGpu && log is not null)
                             {
@@ -233,7 +238,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         private readonly string inputName;
         private readonly string[] alphabet;
 
-        internal Model(string language, int? gpuIndex)
+        internal Model(string language, int? gpuIndex, bool official)
         {
             using var timing = OcrPerformanceProfile.Measure("SessionInit");
             using var options = new SessionOptions { IntraOpNumThreads = 2 };
@@ -244,8 +249,8 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                 options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
                 options.AppendExecutionProvider_DML(index);
             }
-            var path = Path.Combine(AppContext.BaseDirectory, "ppocr", $"{language}_PP-OCRv5_rec_mobile.onnx");
-            session = new InferenceSession(path, options);
+            session = official ? new InferenceSession(OfficialPaddleV5.Load(language), options)
+                : new InferenceSession(Path.Combine(AppContext.BaseDirectory, "ppocr", $"{language}_PP-OCRv5_rec_mobile.onnx"), options);
             inputName = session.InputNames.Single();
             var characters = session.ModelMetadata.CustomMetadataMap["character"];
             alphabet = ["", .. characters.TrimEnd('\r', '\n').Split('\n').Select(c => c.TrimEnd('\r')), " "];

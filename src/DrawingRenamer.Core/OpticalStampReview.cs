@@ -13,8 +13,7 @@ internal sealed class OpticalStampReview(DiagnosticLog? log)
 
     internal static LocatedTitle? Primary(IReadOnlyList<LocatedTitle> located)
     {
-        var main = located.Where(l => l.Turn == 0 && l.Verified && AllowedPrimary(l.Template) &&
-            l.Frame is { IsValid: true, Width: >= .48, Right: >= .90, Bottom: >= .93 }).ToArray();
+        var main = located.Where(l => l.Verified && IsTrustedUpright(l.Turn, l.PageFrame, l.Template)).ToArray();
         return main.Length > 0 && main.All(l => TitleLocator.SameFrame(l.Frame, main[0].Frame)) ? main[0] : null;
     }
 
@@ -35,6 +34,9 @@ internal sealed class OpticalStampReview(DiagnosticLog? log)
         reading.OcrConfidence is not null && !reading.Verified && reading.Turn == grid.Turn &&
         reading.Regions.TitleBlock is { } frame && AllowedAlternate(reading.Template) &&
         TitleLocator.SameFrame(grid.PageFrame, frame);
+
+    internal static bool IsTrustedUpright(int turn, Area? pageFrame, TitleTemplate? template) =>
+        turn == 0 && AllowedPrimary(template) && pageFrame is { IsValid: true, Width: >= .48, Right: >= .90, Bottom: >= .93 };
 
     private static bool AllowedPrimary(TitleTemplate? template) =>
         ReferenceEquals(template, TitleTemplate.Defaults[0]) || ReferenceEquals(template, TitleTemplate.Defaults[1]) ||

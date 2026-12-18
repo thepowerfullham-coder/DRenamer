@@ -100,7 +100,8 @@ public sealed partial class MainWindow : Window
         Root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(QueuePointerReleased), true);
         Root.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(QueueCaptureLost), true);
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        Title = version is null ? "Drawing Renamer GPU Preview" : $"Drawing Renamer GPU Preview v{version.ToString(3)}";
+        var windowTitle = MainViewModel.LeanPreviewEnabled ? "Drawing Renamer Lean OCR Preview" : "Drawing Renamer GPU Preview";
+        Title = version is null ? windowTitle : $"{windowTitle} v{version.ToString(3)}";
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "DrawingRenamer.ico"));
         AppWindow.Resize(new(1320, 820));
         ViewModel.PropertyChanged += ViewModelChanged;
@@ -218,7 +219,7 @@ public sealed partial class MainWindow : Window
         var selectedFile = Documents.SelectedItem is DocumentRow { IsFile: true };
         OpenPdfButton.IsEnabled = available && selectedFile;
         PrintPdfButton.IsEnabled = available && selectedFile && printWindow is null;
-        UpdatesButton.IsEnabled = available && printWindow is null && !checkingUpdates && cropSearch is null;
+        UpdatesButton.IsEnabled = !MainViewModel.LeanPreviewEnabled && available && printWindow is null && !checkingUpdates && cropSearch is null;
         AddFilesButton.IsEnabled = available;
         AddFolderButton.IsEnabled = available;
         RecursiveCheckBox.IsEnabled = available;
