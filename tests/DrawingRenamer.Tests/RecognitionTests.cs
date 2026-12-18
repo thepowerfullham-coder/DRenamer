@@ -31,6 +31,33 @@ public sealed class RecognitionTests : IDisposable
     }
 
     [Fact]
+    public void TokenReviewCannotTreatAFalseFilenameAsEvidenceOrSlowTheVerifiedVectorPathWithInference()
+    {
+        var path = Pdf(Sheet(595,842,0));
+        var misleadingPath = Path.Combine(folder,"WRONG.888888.888 Wrong title.pdf");
+        File.Copy(path,misleadingPath);
+        var expectedHash = RenameService.Hash(path);
+        var options = new RecognitionOptions(Languages:"rus+eng") { AdaptiveOcr=true };
+        Assert.False(options.AdaptiveTokenReview);
+        var a = new DrawingAnalyzer();
+        var profile = new OcrPerformanceProfile();
+        RecognitionResult before, after;
+        using (profile.Activate())
+        {
+            before = a.Analyze(path,options,default);
+            after = a.Analyze(misleadingPath,options with { AdaptiveTokenReview=true },default);
+        }
+        Assert.Equal(0,profile.OnnxCalls);
+        Assert.Equal(RecognitionStatus.Ready,before.Status);
+        Assert.Equal(before.Status,after.Status);
+        Assert.Equal(Assert.Single(before.Candidates),Assert.Single(after.Candidates));
+        Assert.False(Assert.Single(after.Candidates).AdaptiveTokenReview);
+        Assert.Equal("ABCD.123456.001",Assert.Single(after.Candidates).Designation);
+        Assert.Equal("MAIN HOUSING",Assert.Single(after.Candidates).Name);
+        Assert.Equal(expectedHash,RenameService.Hash(misleadingPath));
+    }
+
+    [Fact]
     public void UnreadableMetadataFallsBackToRecognitionOfTheRenderedPage()
     {
         var path = WritePdf(metadataAsStream: true, Sheet(595, 842, 0));
