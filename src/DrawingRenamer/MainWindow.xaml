@@ -111,6 +111,9 @@
                                 <ComboBox Header="Видеокарта для OCR" ItemsSource="{x:Bind ViewModel.GpuAdapterChoices}"
                                           SelectedIndex="{x:Bind ViewModel.GpuAdapterIndex, Mode=TwoWay}"
                                           IsEnabled="{x:Bind ViewModel.UseGpu, Mode=OneWay}"/>
+                                <ToggleSwitch Header="Повторно читать бледные графы (эксперимент)" IsOn="{x:Bind ViewModel.AdaptiveOcr, Mode=TwoWay}"
+                                              OnContent="Включено" OffContent="Выключено" IsEnabled="{x:Bind ViewModel.OcrEnabled, Mode=OneWay}"
+                                              ToolTipService.ToolTip="Если графа плохо читается, локально сравнить две обработки. Проверьте результат перед переименованием."/>
                                 <ComboBox Header="Языки OCR" SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}">
                                     <ComboBoxItem Content="Русский" Tag="rus"/>
                                     <ComboBoxItem Content="Русский и английский" Tag="rus+eng"/>

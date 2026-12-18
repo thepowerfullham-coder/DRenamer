@@ -29,6 +29,19 @@ def scan(output):
     draw.text((738, 2010), "Корпус", font=font, fill="black")
     draw.text((738, 2084), "основной", font=font, fill="black")
     image.save(output / "scan-form1.pdf", resolution=200)
+    # Synthetic archive case: field coordinates are unchanged, only the letters are faint.
+    faded = image.copy()
+    for box in [(740, 1880, 1590, 1970), (710, 1996, 1170, 2160)]:
+        faded.paste(faded.crop(box).point(lambda value: 232 + value * 23 // 255), box)
+    faded.save(output / "scan-form1-faded-fields.pdf", resolution=200, quality=95)
+    partial = faded.copy()
+    ImageDraw.Draw(partial).rectangle((740, 1880, 1590, 1970), fill="white")
+    partial.save(output / "scan-form1-faded-partial.pdf", resolution=200, quality=95)
+    pale_rules = image.point(lambda value: 209 + value * 46 // 255)
+    for box in [(740, 1880, 1590, 1970), (710, 1996, 1170, 2160)]:
+        pale_rules.paste(image.crop(box), box)
+    pale_rules.transpose(Image.Transpose.ROTATE_90).save(
+        output / "scan-form1-faded-rules-sideways.pdf", resolution=200, quality=95)
     numbered = image.copy()
     framed = image.copy()
     ImageDraw.Draw(framed).rectangle((left, 40, right, bottom), outline="black", width=4)

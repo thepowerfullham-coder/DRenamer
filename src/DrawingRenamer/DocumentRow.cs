@@ -187,12 +187,16 @@ public sealed partial class DocumentRow : ObservableObject
 
     public void Use(Candidate candidate)
     {
-        if (candidate.Turn != PageRotations.GetValueOrDefault(candidate.Page))
-            PendingPageCrops.Remove(candidate.Page);
-        if (candidate.SheetNumber is { } number) SheetNumberText = number.ToString();
         SelectedCandidate = candidate;
-        if (candidate.Turn == 0) PageRotations.Remove(candidate.Page);
-        else PageRotations[candidate.Page] = candidate.Turn;
+        // A rescued frame locates OCR for review, not a physical PDF edit or sheet-number source.
+        if (!candidate.PreviewOnlyGeometry)
+        {
+            if (candidate.Turn != PageRotations.GetValueOrDefault(candidate.Page))
+                PendingPageCrops.Remove(candidate.Page);
+            if (candidate.SheetNumber is { } number) SheetNumberText = number.ToString();
+            if (candidate.Turn == 0) PageRotations.Remove(candidate.Page);
+            else PageRotations[candidate.Page] = candidate.Turn;
+        }
         Designation = candidate.Designation;
         DocumentName = candidate.NameWithoutDocumentType ?? "";
         Edited();
@@ -200,7 +204,9 @@ public sealed partial class DocumentRow : ObservableObject
         var guidance = string.IsNullOrWhiteSpace(DocumentName)
             ? "Для имени файла используется обозначение."
             : "Проверьте обе графы.";
-        Diagnostic = NameError ?? $"{source} {guidance}";
+        Diagnostic = NameError ?? (candidate.AdaptiveConflict
+            ? "Повторные чтения графы расходятся. Сверьте символы с изображением."
+            : $"{source} {guidance}");
         OnPropertyChanged(nameof(HasDocumentName));
     }
 
