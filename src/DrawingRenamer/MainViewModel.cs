@@ -864,6 +864,11 @@ public sealed partial class MainViewModel : ObservableObject
             for (var number = 1; number <= result.PageCount; number++)
             {
                 token.ThrowIfCancellationRequested();
+                if (result.StampReviewOnlyPages?.Contains(number) == true)
+                {
+                    ambiguous.Add(number);
+                    continue;
+                }
                 var alignment = PageAlignment.Original;
                 var missingAngle = result.PageAlignments?.TryGetValue(number, out alignment) != true;
                 if (missingAngle) alignment = PageAlignment.Original;

@@ -14,6 +14,7 @@ public sealed record RecognitionOptions(bool OcrEnabled = true, string Languages
     public bool AdaptiveOcr { get; init; }
     // Development/CLI opt-in; separate from faded recovery and off for shipped settings.
     public bool AdaptiveTokenReview { get; init; }
+    public bool AdaptiveStampReview { get; init; }
     public string? GpuAdapterName { get; init; }
     public bool ReadSheetNumber { get; init; }
     public bool DetectPageAlignment { get; init; }
@@ -40,6 +41,7 @@ public sealed record Candidate(string Designation, string Name, int Page, int Tu
     internal double? NameConfidence { get; init; }
     internal double? DesignationConfidence { get; init; }
     internal double? DesignationScore { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] internal string? StampDesignationRaw { get; init; }
 }
 public sealed record RecognitionResult(RecognitionStatus Status, int PageCount, IReadOnlyList<Candidate> Candidates,
     string Diagnostic)
@@ -48,6 +50,7 @@ public sealed record RecognitionResult(RecognitionStatus Status, int PageCount, 
     public string? SourceHash { get; init; }
     public IReadOnlyDictionary<int, PageAlignment>? PageAlignments { get; init; }
     public IReadOnlyDictionary<int, int>? PageTurns { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public IReadOnlySet<int>? StampReviewOnlyPages { get; internal init; }
 }
 
 public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
@@ -71,7 +74,12 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         string? failure = null;
         var ocr = new PpOcrReader(options.Languages, options.UseGpu, log, options.GpuAdapterName);
         var adaptive = ExperimentalOcr(options);
+        var stampReview = options.OcrEnabled && options.AdaptiveStampReview && options.Templates is null
+            ? new OpticalStampReview(log) : null;
         var templates = options.Templates ?? TitleTemplate.Defaults;
+        var stampViews = stampReview is null ? null :
+            new Dictionary<int, (LocatedTitle Primary, LocatedTitle[] Divided, PageAlignment Alignment)>();
+        var stampReviewOnlyPages = stampReview is null ? null : new HashSet<int>();
         string? sourceHash;
         try
         {
@@ -120,12 +128,25 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                     }
                     var found = Find(sheet?.Lines(token) ?? [], width, height, templates, token).ToList();
                     ScanTitle[]? fittedScans = null;
+                    LocatedTitle? primary = null;
                     if (found.Count == 0 && options.OcrEnabled)
                     {
                         raster ??= renderer.Render(path, number, Area.Full, 2300, token);
                         var rasterLines = raster.FindLines(Area.Full, token).ToArray();
                         found.AddRange(Find(rasterLines, width, height, templates, token));
-                        if (page is null || page.NumberOfImages > 0) scan = raster;
+                        if (isScan) scan = raster;
+                        if (stampReview is not null && isScan && !recognitionAlignment.IsEstimated &&
+                            found.Count <= 32 && rasterLines.Length <= 12_000 &&
+                            OpticalStampReview.Primary(found) is { } anchor)
+                        {
+                            using var evidence = OcrPerformanceProfile.MeasureWork("StampGeometry");
+                            var divided = found.Where(l => OpticalStampReview.IsRotatedGrid(l, anchor, rasterLines, token)).ToArray();
+                            if (divided.Length > 0)
+                            {
+                                primary = anchor;
+                                stampViews!.Add(number, (anchor, divided, recognitionAlignment));
+                            }
+                        }
                     }
                     layoutTurns.AddRange(found.Where(title => title.Verified).Select(title => (number, title.Turn)));
                     if (options.ReadSheetNumber && pages == 1) sheetLayouts.AddRange(found);
@@ -173,7 +194,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
 
                         if (!HasBothFields(candidate) && options.OcrEnabled)
                         {
-                            var recognized = ReadOcr(path, candidate, ocr, token, alignment: recognitionAlignment, adaptive: location.Verified ? adaptive : null);
+                            var recognized = ReadOcr(path, candidate, ocr, token, alignment: recognitionAlignment, adaptive: location.Verified ? adaptive : null,
+                                captureStamp: location.Verified && OpticalStampReview.SameStamp(primary, location.Turn, location.PageFrame, location.Template));
                             if (scan is not null && candidate.Name.Length == 0 && recognized.OcrConfidence < .92)
                             {
                                 fittedScans ??= ScanTitleLocator.Find(scan, width, height, templates,
@@ -183,7 +205,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                                 if (fitted is not null)
                                 {
                                     var retry = ReadOcr(path, recognized with { Name = "",
-                                        Regions = fitted.Regions with { Designation = recognized.Regions.Designation } }, ocr, token, fitted, recognitionAlignment, adaptive);
+                                        Regions = fitted.Regions with { Designation = recognized.Regions.Designation } }, ocr, token, fitted, recognitionAlignment, adaptive,
+                                        captureStamp: OpticalStampReview.SameStamp(primary, fitted.Turn, fitted.Regions.TitleBlock, fitted.Template));
                                     if (retry.NameOcrScore > recognized.NameOcrScore && ValidRecognizedPair("А", retry.Name))
                                         recognized = retry;
                                 }
@@ -220,7 +243,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                             var candidate = ReadText(sheet, number, stamp.Regions, stamp.Turn, false)
                                 with { Template = stamp.Template, PreviewOnlyGeometry = fadedFrame };
                             locatedTitle = true;
-                            if (!HasBothFields(candidate)) candidate = ReadOcr(path, candidate, ocr, token, stamp, recognitionAlignment, adaptive);
+                            if (!HasBothFields(candidate)) candidate = ReadOcr(path, candidate, ocr, token, stamp, recognitionAlignment, adaptive,
+                                captureStamp: !fadedFrame && OpticalStampReview.SameStamp(primary, stamp.Turn, stamp.Regions.TitleBlock, stamp.Template));
                             if (!stamp.Template.Title.IsValid)
                             {
                                 if (candidate.Designation.Length > 0 && candidate.OcrConfidence is not < .35)
@@ -287,6 +311,47 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         var candidates = matches.Count != 0 ? matches : incomplete.Count != 0 ? incomplete : continuations;
         var pairs = candidates.Select(CorrectAssemblySuffix).GroupBy(c => (c.Designation, c.Name)).Select(g =>
             g.OrderByDescending(c => c.Verified).ThenByDescending(c => c.OcrConfidence).First()).ToArray();
+        if (stampViews is { Count: > 0 } && stampReview is not null)
+        {
+            // Only disambiguate grid hypotheses that actually competed in the
+            // legacy result. Losing geometric fits never change page metadata.
+            var reviews = stampViews.Select(view =>
+            {
+                var onPage = pairs.Where(c => c.Page == view.Key).ToArray();
+                var upright = onPage.Where(c => !c.Verified && !c.PreviewOnlyGeometry && !c.LiteralRecoveryDesignation &&
+                    c.StampDesignationRaw is { Length: >= 6 } &&
+                    OpticalStampReview.SameStamp(view.Value.Primary, c.Turn, c.Regions.TitleBlock, c.Template)).ToArray();
+                var divided = onPage.Where(c => view.Value.Divided.Any(grid => OpticalStampReview.MatchesGrid(grid, c))).ToArray();
+                return (View: view, Upright: upright, Divided: divided);
+            }).Where(x => x.Upright.Length == 1 && x.Divided.Length != 0).ToArray();
+
+            if (reviews.Length > 0)
+            {
+                try
+                {
+                    using var proofInput = File.OpenRead(path);
+                    if (sourceHash == RenameService.Hash(proofInput))
+                    {
+                        foreach (var review in reviews)
+                        {
+                            var chosen = review.Upright[0];
+                            var optical = ReviewStampDesignation(path, chosen, ocr, stampReview, review.View.Value.Alignment, token);
+                            if (optical is null) continue;
+                            pairs = pairs.Where(c => !review.Divided.Contains(c)).Select(c =>
+                                ReferenceEquals(c, chosen) ? optical : c).ToArray();
+                            stampReviewOnlyPages!.Add(chosen.Page);
+                            log?.Info("OCR.AdaptiveStamp", $"Page={chosen.Page}; RemovedDividedCandidates={review.Divided.Length}");
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    log?.Info("OCR.AdaptiveStamp", $"DocumentEvidenceUnavailable={ex.GetType().Name}");
+                }
+            }
+        }
+        if (stampReview is not null) pairs = pairs.Select(c => c with { StampDesignationRaw = null }).ToArray();
         if (options.ReadSheetNumber && pages == 1 && pairs.Length > 0)
         {
             try
@@ -311,7 +376,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         {
             0 when failed == pages && failed > 0 => RecognitionStatus.Error,
             0 => RecognitionStatus.Missing,
-            1 when pairs[0].Verified && !pairs[0].AdaptiveTokenReview && failed == 0 => RecognitionStatus.Ready,
+            1 when pairs[0].Verified && !pairs[0].AdaptiveTokenReview && failed == 0 &&
+                stampReviewOnlyPages?.Contains(pairs[0].Page) != true => RecognitionStatus.Ready,
             _ => RecognitionStatus.Review
         };
         var diagnostic = status switch
@@ -347,7 +413,13 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             .ToDictionary(group => group.Key, group => group.First().Turn);
         foreach (var group in layoutTurns.GroupBy(layout => layout.Page).Where(group => group.Select(layout => layout.Turn).Distinct().Count() == 1))
             pageTurns.TryAdd(group.Key, group.First().Turn);
-        return new(status, pages, pairs, diagnostic) { SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns, OcrGpuFellBackToCpu = ocr.FellBackToCpu };
+        if (stampReviewOnlyPages is { Count: > 0 })
+        {
+            foreach (var page in stampReviewOnlyPages) pageTurns.Remove(page);
+            pairs = pairs.Select(c => stampReviewOnlyPages.Contains(c.Page) ? c with { PreviewOnlyGeometry = true } : c).ToArray();
+        }
+        return new(status, pages, pairs, diagnostic) { SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns,
+            StampReviewOnlyPages = stampReviewOnlyPages, OcrGpuFellBackToCpu = ocr.FellBackToCpu };
     }
 
     private int? ReadSheetNumber(string path, Candidate candidate, IReadOnlyList<LocatedTitle> layouts,
@@ -477,11 +549,41 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         options.OcrEnabled && (options.AdaptiveOcr || options.AdaptiveTokenReview)
             ? new AdaptiveFieldRecovery(log, options.AdaptiveOcr, options.AdaptiveTokenReview) : null;
 
+    private Candidate? ReviewStampDesignation(string path, Candidate candidate, PpOcrReader ocr, OpticalStampReview optics,
+        PageAlignment alignment, CancellationToken token)
+    {
+        if (candidate.StampDesignationRaw is not { Length: >= 6 } raw) return null;
+        var cell = candidate.Regions.Designation;
+        var proposal = optics.Run(t =>
+        {
+            var a = Observe(OpticalStampReview.Inset(cell, 0, .14), t);
+            if (a.Raw.Length <= raw.Trim().Length) return null;
+            var b = Observe(OpticalStampReview.Inset(cell, .07, .14), t);
+            return OpticalStampReview.AdmitDesignation(raw, a, b);
+        }, token);
+        if (proposal is not { } supported) return null;
+        var text = NormalizeDesignation(supported.Raw);
+        if (!ValidRecognizedPair(text, candidate.Name)) return null;
+        return candidate with { Designation = text, DesignationConfidence = supported.Confidence,
+            DesignationScore = supported.Score, LiteralRecoveryDesignation = true, Verified = false,
+            OcrConfidence = Math.Min(supported.Confidence, candidate.NameConfidence ?? 1),
+            OcrScore = supported.Score + candidate.NameOcrScore };
+
+        OcrReading Observe(Area area, CancellationToken t)
+        {
+            t.ThrowIfCancellationRequested();
+            using var work = OcrPerformanceProfile.MeasureWork("StampReread");
+            return ocr.Observe(renderer.Render(path, candidate.Page, area.Inset(.017), 1450, t, 0, alignment),
+                0, t, isDesignation: true, recoveryPass: true);
+        }
+    }
+
     private Candidate ReadOcr(string path, Candidate candidate, PpOcrReader ocr, CancellationToken token, ScanTitle? scan = null,
-        PageAlignment? alignment = null, AdaptiveFieldRecovery? adaptive = null)
+        PageAlignment? alignment = null, AdaptiveFieldRecovery? adaptive = null, bool captureStamp = false)
     {
         var designation = candidate.Designation;
         var name = candidate.Name;
+        var stampDesignationRaw = candidate.StampDesignationRaw;
         var nameScore = 0d;
         // Rendering just a narrow cell can make PDFium decode a large JPEG at thumbnail resolution.
         var frame = candidate.Regions.TitleBlock.GetValueOrDefault().Rotate(candidate.Turn);
@@ -506,6 +608,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                 (result, literal, designationConflict, designationTokenUncertain) =
                     CheckEvidence(result, candidate.Regions.Designation, true, false);
             }
+            if (captureStamp) stampDesignationRaw = result.Raw;
             observedDesignationConfidence = result.Confidence;
             designation = NormalizeDesignation(result.Text, ocr: true);
             confidence = result.Confidence;
@@ -557,7 +660,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             DesignationConfidence = observedDesignationConfidence, DesignationScore = designationScore,
             LiteralRecoveryDesignation = literal, LiteralRecoveryName = literalName,
             DesignationConflict = designationConflict, NameConflict = nameConflict, NameConfidence = observedNameConfidence,
-            DesignationTokenUncertain = designationTokenUncertain, NameTokenUncertain = nameTokenUncertain };
+            DesignationTokenUncertain = designationTokenUncertain, NameTokenUncertain = nameTokenUncertain,
+            StampDesignationRaw = stampDesignationRaw };
 
         (OcrReading Reading, bool Literal, bool Conflict, bool TokenUncertain) CheckEvidence(
             OcrReading baseline, Area region, bool isDesignation, bool preferEnglish)
@@ -638,6 +742,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         } : target with {
             Designation = source.Designation, Regions = target.Regions with { Designation = source.Regions.Designation },
             DesignationConfidence = source.DesignationConfidence, DesignationScore = source.DesignationScore,
+            StampDesignationRaw = source.StampDesignationRaw,
             DesignationFromOcr = source.DesignationFromOcr, DesignationConflict = source.DesignationConflict,
             DesignationTokenUncertain = source.DesignationTokenUncertain,
             LiteralRecoveryDesignation = source.LiteralRecoveryDesignation
