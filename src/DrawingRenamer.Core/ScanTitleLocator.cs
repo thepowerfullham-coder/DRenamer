@@ -8,30 +8,92 @@ internal sealed record ScanTitle(FieldRegions Regions, int Turn, double Slope, I
         NameLines.Select(line => line.Rotate(-turn)).ToArray(), Template, NameWithDescenders?.Rotate(-turn));
 }
 
-internal sealed class ScanTitleLocator(Raster raster, int turn)
+internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 560)
 {
     private readonly int width = (turn & 1) == 0 ? raster.Width : raster.Height;
     private readonly int height = (turn & 1) == 0 ? raster.Height : raster.Width;
 
     internal static IEnumerable<ScanTitle> Find(Raster raster, double pageWidth, double pageHeight,
+        IReadOnlyList<TitleTemplate> templates, Func<int, Raster> renderUpright, CancellationToken token) =>
+        FindAtThreshold(raster, pageWidth, pageHeight, templates, renderUpright, token, 560, null);
+
+    // Optional second pass, only after the normal locator missed. The looser threshold
+    // affects rule/ink detection, never the source pixels passed to OCR or the UI.
+    internal static IEnumerable<ScanTitle> FindFaded(Raster raster, double pageWidth, double pageHeight,
         IReadOnlyList<TitleTemplate> templates, Func<int, Raster> renderUpright, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (raster.Width < 64 || raster.Height < 64 || (long)raster.Width * raster.Height > 6_000_000 ||
+            !double.IsFinite(pageWidth) || !double.IsFinite(pageHeight) || pageWidth <= 0 || pageHeight <= 0)
+            yield break;
+        var limit = FadedInkLimit(raster, token);
+        if (limit == 0) yield break;
+
+        var budget = new ProbeBudget();
+        var stamps = FindAtThreshold(raster, pageWidth, pageHeight, templates, renderUpright, token, limit, budget)
+            .Take(9).ToArray();
+        // Don't expose the first match as authoritative if we stopped searching alternatives.
+        if (budget.Exhausted || stamps.Length > 8) yield break;
+        foreach (var stamp in stamps) yield return stamp;
+    }
+
+    private static int FadedInkLimit(Raster raster, CancellationToken token)
+    {
+        // At most 512 x 512 samples. Require light paper and sparse but measurable
+        // midtone ink: do not promote flat backgrounds or dense photograph textures.
+        var hist = new int[256];
+        int dx = (raster.Width + 511) / 512, dy = (raster.Height + 511) / 512, n = 0;
+        for (int y = dy / 2; y < raster.Height; y += dy)
+        {
+            token.ThrowIfCancellationRequested();
+            for (int x = dx / 2; x < raster.Width; x += dx)
+            {
+                var i = (y * raster.Width + x) * 4;
+                hist[(raster.Pixels[i] + raster.Pixels[i + 1] + raster.Pixels[i + 2]) / 3]++;
+                n++;
+            }
+        }
+        var paper = 255;
+        var bright = hist[paper];
+        while (paper > 0 && bright < n / 5) bright += hist[--paper];
+        var cutoff = Math.Min(232, paper - 16);
+        if (cutoff < 196) return 0;
+        var newInk = 0;
+        for (int tone = 187; tone <= cutoff; tone++) newInk += hist[tone];
+        return newInk >= Math.Max(24, n / 1200) && newInk <= n / 6 ? (cutoff + 1) * 3 : 0;
+    }
+
+    private sealed class ProbeBudget
+    {
+        private int pairsLeft = 12000;
+        internal bool Exhausted => pairsLeft < 0;
+        internal bool TryPair() => pairsLeft-- > 0;
+        internal void Abort() => pairsLeft = -1;
+    }
+
+    private static IEnumerable<ScanTitle> FindAtThreshold(Raster raster, double pageWidth, double pageHeight,
+        IReadOnlyList<TitleTemplate> templates, Func<int, Raster> renderUpright, CancellationToken token,
+        int limit, ProbeBudget? budget)
     {
         var layouts = templates.Where(t => t.PageTurn is null)
             .Concat([TitleLocator.RightContinuation, TitleLocator.LeftContinuation]).ToLookup(t => t.WidthMm);
         for (var turn = 0; turn < 4; turn++)
         {
-            var view = new ScanTitleLocator(raster, turn);
+            if (budget?.Exhausted == true) yield break;
+            var view = new ScanTitleLocator(raster, turn, limit);
             var pixelsPerMm = view.width / ((turn & 1) == 0 ? pageWidth : pageHeight) * 72 / 25.4;
             IEnumerable<ScanTitle> Matches(ScanTitleLocator v) =>
                 layouts.SelectMany(g => new[] { 1d, .75, .5 }.SelectMany(scale =>
-                    v.Match(g, g.Key * pixelsPerMm * scale, token)))
+                    v.Match(g, g.Key * pixelsPerMm * scale, token, budget)))
                     .DistinctBy(s => (s.Regions, s.Turn, s.Slope, s.Template));
-            var found = Matches(view).ToList();
+            var found = Collect(Matches(view));
+            if (budget?.Exhausted == true) yield break;
             if (turn != 0 && found.Count > 0)
             {
                 // Fit at the same pixel alignment for a scan and its PDF quarter-turn copies.
-                var upright = new ScanTitleLocator(renderUpright(turn), 0);
-                var refined = Matches(upright).Select(s => s.OnOriginalPage(turn)).ToList();
+                var upright = new ScanTitleLocator(renderUpright(turn), 0, limit);
+                var refined = Collect(Matches(upright).Select(s => s.OnOriginalPage(turn)));
+                if (budget?.Exhausted == true) yield break;
                 if (refined.Count > 0) found = refined;
             }
             foreach (var stamp in found)
@@ -42,10 +104,20 @@ internal sealed class ScanTitleLocator(Raster raster, int turn)
                 yield return stamp;
             }
         }
+
+        List<ScanTitle> Collect(IEnumerable<ScanTitle> values)
+        {
+            if (budget is null) return values.ToList();
+            var result = values.Take(9).ToList();
+            if (result.Count > 8) budget.Abort();
+            return result;
+        }
     }
 
-    private IEnumerable<ScanTitle> Match(IEnumerable<TitleTemplate> layouts, double nominalWidth, CancellationToken token)
+    private IEnumerable<ScanTitle> Match(IEnumerable<TitleTemplate> layouts, double nominalWidth, CancellationToken token,
+        ProbeBudget? budget)
     {
+        if (budget?.Exhausted == true) yield break;
         if (nominalWidth < 40 || nominalWidth > width * 1.3) yield break;
         // Intersections in two columns give the position and inclination of the top rule.
         var x1 = (int)(width - nominalWidth * .72);
@@ -55,6 +127,7 @@ internal sealed class ScanTitleLocator(Raster raster, int turn)
         foreach (var y2 in rightCrossings)
         {
             token.ThrowIfCancellationRequested();
+            if (budget is not null && !budget.TryPair()) yield break;
             var slope = (y2 - y1) / (double)(x2 - x1);
             if (Math.Abs(slope) > .06) continue;
             var left = EndOfRule(x1, y1, slope, -1);
@@ -66,6 +139,7 @@ internal sealed class ScanTitleLocator(Raster raster, int turn)
             foreach (var template in layouts)
             {
                 var depth = span * template.HeightMm / template.WidthMm;
+                if (budget is not null && span * depth > 2_000_000) continue;
                 if (top + depth < height * .8 || top + depth > height * 1.04) continue;
                 var grid = new Grid(left, top, span, depth, slope);
                 // A cropped scan may lack the bottom border. Require both sides and the internal rules.
@@ -232,6 +306,6 @@ internal sealed class ScanTitleLocator(Raster raster, int turn)
             _ => y * width + x
         };
         var p = index * 4;
-        return raster.Pixels[p] + raster.Pixels[p + 1] + raster.Pixels[p + 2] < 560;
+        return raster.Pixels[p] + raster.Pixels[p + 1] + raster.Pixels[p + 2] < inkLimit;
     }
 }
