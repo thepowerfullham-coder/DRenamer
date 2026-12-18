@@ -1,0 +1,125 @@
+{
+  "Schema": 1,
+  "Cases": [
+    {
+      "File": "vector-quality.pdf",
+      "Group": "synthetic",
+      "Category": "vector",
+      "Designation": "QA.120.01",
+      "Name": "MAIN HOUSING",
+      "Status": "Ready"
+    },
+    {
+      "File": "scan-form1.pdf",
+      "Group": "synthetic",
+      "Category": "clean-scan",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной",
+      "Status": "Review",
+      "Page": 1,
+      "DesignationBox": {
+        "X": 0.40484848484848485,
+        "Y": 0.7982905982905983,
+        "Width": 0.5715151515151515,
+        "Height": 0.05042735042735043
+      },
+      "NameBox": {
+        "X": 0.40484848484848485,
+        "Y": 0.8487179487179487,
+        "Width": 0.3333333333333333,
+        "Height": 0.08376068376068375
+      }
+    },
+    {
+      "File": "scan-skewed.pdf",
+      "Group": "synthetic",
+      "Category": "skewed",
+      "Designation": "АБВГ.123456-02",
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "scan-rotated.pdf",
+      "Group": "synthetic",
+      "Category": "rotated",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "scan-recovered-frame.pdf",
+      "Group": "synthetic",
+      "Category": "damaged",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "scan-numbered-batch.pdf",
+      "Group": "synthetic",
+      "Category": "multipage",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной"
+    },
+    {
+      "File": "outline-form1.pdf",
+      "Group": "synthetic",
+      "Category": "outline",
+      "Designation": "ABCD.123456.001",
+      "Name": "Main housing",
+      "Status": "Review"
+    },
+    {
+      "File": "low-contrast-quality.pdf",
+      "Group": "synthetic",
+      "Category": "archive",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "different-frame-quality.pdf",
+      "Group": "synthetic",
+      "Category": "nonstandard",
+      "Designation": "АБВГ.123456.001",
+      "Name": "Корпус основной"
+    },
+    {
+      "File": "mixed-glyphs-quality.pdf",
+      "Group": "synthetic",
+      "Category": "designation",
+      "Designation": "QA.0O-81lI",
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "unreadable-quality.pdf",
+      "Group": "synthetic",
+      "Category": "unreadable",
+      "Designation": null,
+      "Name": "Корпус основной",
+      "Status": "Review"
+    },
+    {
+      "File": "negative-quality.pdf",
+      "Group": "synthetic",
+      "Category": "negative",
+      "Designation": "",
+      "Name": ""
+    },
+    {
+      "File": "noise-quality.pdf",
+      "Group": "synthetic",
+      "Category": "negative",
+      "Designation": "АБВГ.123456.001",
+      "Name": ""
+    },
+    {
+      "File": "grid-quality.pdf",
+      "Group": "synthetic",
+      "Category": "negative",
+      "Designation": "АБВГ.123456.001",
+      "Name": ""
+    }
+  ]
+}
