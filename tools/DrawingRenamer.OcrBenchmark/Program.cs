@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DrawingRenamer;
 
+if (args.Length > 0 && BackendPairLab.IsCommand(args[0])) return BackendPairLab.Run(args);
 if (args.Length > 0 && args[0] == "--shape-lab") return BatchShapeLab.Run(args[1..]);
 
 Console.WriteLine("DRenamer-GPU-Benchmark: 1");

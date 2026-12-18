@@ -21,6 +21,9 @@ public sealed class OcrPerformanceProfile
 
     public long Milliseconds(string stage) => AsMilliseconds(totals.GetValueOrDefault(stage));
     public int OnnxCalls => widths.Values.Sum(x => x.Count);
+    // Immutable diagnostic snapshot only; no work is added to the unprofiled OCR path.
+    public IReadOnlyList<(int Width, int Count)> OnnxInputWidthCounts =>
+        widths.OrderBy(x => x.Key).Select(x => (x.Key, x.Value.Count)).ToArray();
     public int WidthCount => widths.Count;
     public int Width320Calls => widths.GetValueOrDefault(320).Count;
     public long Width320Milliseconds => AsMilliseconds(widths.GetValueOrDefault(320).Ticks);
