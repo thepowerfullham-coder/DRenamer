@@ -18,7 +18,8 @@ internal static class BackendPairLab
 
     private sealed record Work(string[] Files, string? Adapter, bool Adaptive, int WarmPasses, byte[] Nonce);
     private sealed record Observation(string Fields, string Source, RecognitionStatus Status, double Ms,
-        long SessionInitMs, long OnnxRunMs, int OnnxCalls, string OnnxWidthHistogram, int Width320Calls, double?[] Scores);
+        long SessionInitMs, long OnnxRunMs, int OnnxCalls, string OnnxWidthHistogram, int Width320Calls,
+        OcrPerformanceProfile.WorkMeasurement Focused, OcrPerformanceProfile.WorkMeasurement TokenEvidence, double?[] Scores);
     private sealed record Pass(double AnalyzeSumMs, Observation[] Docs);
     private sealed record Trial(string Backend, int? DxgiIndex, Pass[] Passes, long ProcessPeakWorkingSetBytes,
         ulong? AdapterDedicatedCapacityBytes, ulong? ProcessLocalUsageMaxSampleBytes,
@@ -185,12 +186,22 @@ internal static class BackendPairLab
             freshOnnxRunMs = coldDocs.Sum(d => d.OnnxRunMs), freshOnnxCalls = coldDocs.Sum(d => d.OnnxCalls),
             warmOnnxRunMs = warmDocs.Sum(d => d.OnnxRunMs), warmOnnxCalls = warmDocs.Sum(d => d.OnnxCalls),
             freshWidth320Calls = coldDocs.Sum(d => d.Width320Calls), warmWidth320Calls = warmDocs.Sum(d => d.Width320Calls),
+            freshFocusedRecovery = WorkTotals(coldDocs.Select(d => d.Focused)),
+            warmFocusedRecovery = WorkTotals(warmDocs.Select(d => d.Focused)),
+            freshTokenEvidence = WorkTotals(coldDocs.Select(d => d.TokenEvidence)),
+            warmTokenEvidence = WorkTotals(warmDocs.Select(d => d.TokenEvidence)),
             processPeakWorkingSetBytes = rows.Max(s => s.Result.ProcessPeakWorkingSetBytes),
             adapterDedicatedCapacityBytes = rows.Max(s => s.Result.AdapterDedicatedCapacityBytes),
             processLocalUsageMaxSampleBytes = rows.Max(s => s.Result.ProcessLocalUsageMaxSampleBytes),
             processNonLocalUsageMaxSampleBytes = rows.Max(s => s.Result.ProcessNonLocalUsageMaxSampleBytes),
             dxgiMemorySamples = rows.Sum(s => s.Result.DxgiMemorySamples),
         };
+    }
+
+    private static object WorkTotals(IEnumerable<OcrPerformanceProfile.WorkMeasurement> records)
+    {
+        var a = records.ToArray();
+        return new { scopes = a.Sum(x => x.Calls), nestedOnnxAttempts = a.Sum(x => x.OnnxCalls), elapsedMs = a.Sum(x => x.ElapsedMilliseconds) };
     }
 
     private static Trial Measure(Work work, CancellationToken token)
@@ -226,6 +237,7 @@ internal static class BackendPairLab
                 docs[i] = new(Signature(work.Nonce, r), Attest(work.Nonce, r.SourceHash), r.Status, elapsed,
                     profile.Milliseconds("SessionInit"), profile.Milliseconds("OnnxRun"), profile.OnnxCalls,
                     Attest(work.Nonce, profile.OnnxInputWidthCounts.Select(x => new { x.Width, x.Count })), profile.Width320Calls,
+                    profile.WorkSummary("FocusedRecovery"), profile.WorkSummary("TokenEvidence"),
                     r.Candidates.Select(c => c.OcrConfidence is double x && double.IsFinite(x) ? x : (double?)null).ToArray());
             }
             // Sum timed Analyze calls: excludes serial hashing/comparison and memory polls.
