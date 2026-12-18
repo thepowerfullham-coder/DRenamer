@@ -9,7 +9,7 @@ internal record Label(string File, string Group, string Category, string? Design
 internal record Manifest(int Schema, Label[] Cases);
 internal record Field(bool Exact, int CharacterErrors, int ReferenceCharacters, int WordErrors, int ReferenceWords);
 internal record Observation(int Index, string Group, string Category, string Status, string? ExpectedStatus, int Candidates,
-    Field? D, Field? N, double? DIoU, double? NIoU, double FirstMs, double[] WarmMs);
+    Field? D, Field? N, double? DIoU, double? NIoU, double FirstMs, double[] WarmMs, double? RawOcrScore);
 internal record Pair(int Schema, string Mode, string Backend, string Fingerprint, Observation[] Cases);
 
 internal static class Measures
@@ -86,6 +86,8 @@ internal static class Measures
             statusCorrect = a.Count(x=>x.ExpectedStatus == x.Status),
             readyWrong = ready.Count(WrongReady), readyWithBothLabels = ready.Count(x=>x.D is not null && x.N is not null),
             fieldsNeedingCorrection = a.Sum(x=>(x.D is { Exact:false }?1:0)+(x.N is { Exact:false }?1:0)),
+            highScoreThreshold = .90, highScoreWithBothLabels = both.Count(x=>x.RawOcrScore >= .90),
+            highScoreWrong = a.Count(x=>x.RawOcrScore >= .90 && Wrong(x)),
             manualEditsObserved = (int?)null,
             singleCandidate = a.Count(x=>x.Candidates==1),
             designationBox = Boxes(a.Select(x=>x.DIoU)), nameBox = Boxes(a.Select(x=>x.NIoU)),

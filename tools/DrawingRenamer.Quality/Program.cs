@@ -20,7 +20,7 @@ try
         Pair Read(string file) => JsonSerializer.Deserialize<Pair>(File.ReadAllText(file),json)
             ?? throw new InvalidDataException();
         var a = Read(left); var b = Read(right);
-        if (a.Schema != 1 || b.Schema != 1 || a.Mode != "baseline" || b.Mode != "adaptive" ||
+        if (a.Schema != 2 || b.Schema != 2 || a.Mode != "baseline" || b.Mode != "adaptive" ||
             a.Backend != b.Backend || a.Fingerprint != b.Fingerprint || a.Cases.Length == 0 ||
             a.Cases.Length != b.Cases.Length || a.Cases.Where((x,i)=>x.Index!=i || b.Cases[i].Index!=i ||
                 x.Group!=b.Cases[i].Group || x.Category!=b.Cases[i].Category ||
@@ -30,6 +30,7 @@ try
         object Compare((Observation First, Observation Second)[] slice) => new {
             cases=slice.Length, baseline=Measures.Summary(slice.Select(p=>p.First)), adaptive=Measures.Summary(slice.Select(p=>p.Second)),
             newWrongReady=slice.Count(p=>!Measures.WrongReady(p.First)&&Measures.WrongReady(p.Second)),
+            newWrongHighScore=slice.Count(p=>!(p.First.RawOcrScore >= .90 && Measures.Wrong(p.First)) && p.Second.RawOcrScore >= .90 && Measures.Wrong(p.Second)),
             newUnsafeReadyOnLabeledReview=slice.Count(p=>p.First.ExpectedStatus=="Review"&&p.First.Status!="Ready"&&p.Second.Status=="Ready"),
             fixedDesignations=slice.Count(p=>p.First.D is {Exact:false} && p.Second.D is {Exact:true}),
             regressedDesignations=slice.Count(p=>p.First.D is {Exact:true} && p.Second.D is {Exact:false}),
@@ -91,9 +92,14 @@ try
     var analyzer=new DrawingAnalyzer(); // no DiagnosticLog / external output
     var rows=new Observation[docs.Count];
     var signatures=new byte[docs.Count][];
+    double? firstResultSinceProcessStart = null;
+    using var processClock=Process.GetCurrentProcess();
+    var startedUtc=processClock.StartTime.ToUniversalTime();
+    var firstProfile=new OcrPerformanceProfile();
     var firstPass=Stopwatch.StartNew();
     for (int pass=0;pass<=passes;pass++)
     {
+        using var phaseProfile=pass==0?firstProfile.Activate():null;
         for(int i=0;i<docs.Count;i++)
         {
             cancel.Token.ThrowIfCancellationRequested();
@@ -101,6 +107,7 @@ try
             long then=Stopwatch.GetTimestamp();
             var result=analyzer.Analyze(file,options,cancel.Token);
             double ms=Stopwatch.GetElapsedTime(then).TotalMilliseconds;
+            firstResultSinceProcessStart ??= (DateTime.UtcNow-startedUtc).TotalMilliseconds;
             if (result.OcrGpuFellBackToCpu) throw new NotSupportedException("provider fallback");
             // Compare all candidates' visible fields and order, not just primary accuracy.
             var sig=SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { result.Status,result.PageCount,
@@ -112,7 +119,8 @@ try
                 rows[i]=new(i,l.Group,l.Category,result.Status.ToString(),l.Status,result.Candidates.Count,
                     Measures.Score(l.Designation,primary?.Designation??""),Measures.Score(l.Name,primary?.Name??""),
                     Measures.IoU(l.DesignationBox,primary?.Page==l.Page?primary.Regions.Designation:null),
-                    Measures.IoU(l.NameBox,primary?.Page==l.Page?primary.Regions.Name:null),ms,new double[passes]);
+                    Measures.IoU(l.NameBox,primary?.Page==l.Page?primary.Regions.Name:null),ms,new double[passes],
+                    primary?.OcrConfidence is double score && double.IsFinite(score) ? score : null);
             }
             else
             {
@@ -130,12 +138,13 @@ try
     var summary=new { schema=1, mode, backend, coreAssemblySha256=Convert.ToHexString(SHA256.HashData(core)), warmPasses=passes, cases=rows.Length,
         firstDocumentMs=rows[0].FirstMs, firstPassMs=firstPass.Elapsed.TotalMilliseconds,
         processPeakWorkingSetBytes=process.PeakWorkingSet64, peakVramBytes=(long?)null,
-        processStartToFirstObservationMs=(double?)null, groups=groupSummary };
+        processStartToFirstObservationMs=firstResultSinceProcessStart, firstPassModelInitMs=firstProfile.Milliseconds("SessionInit"),
+        firstPassOnnxCalls=firstProfile.OnnxCalls, desktopStartupMs=(double?)null, groups=groupSummary };
     if (args.Length==6)
     {
         // Includes a digest of local evidence only for pairing; never upload this private file.
         using var stream=new FileStream(args[5],FileMode.CreateNew,FileAccess.Write,FileShare.None);
-        JsonSerializer.Serialize(stream,new Pair(1,mode,backend,Convert.ToHexString(fingerprint.GetHashAndReset()),rows),json);
+        JsonSerializer.Serialize(stream,new Pair(2,mode,backend,Convert.ToHexString(fingerprint.GetHashAndReset()),rows),json);
     }
     Console.WriteLine(JsonSerializer.Serialize(summary,json)); return 0;
 }
