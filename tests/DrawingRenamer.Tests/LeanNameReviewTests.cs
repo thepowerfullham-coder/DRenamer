@@ -12,6 +12,7 @@ public sealed class LeanNameReviewTests
         Assert.Null(mismatched.Prepare(Area.Full, original, new(new(.02, 0, .98, 1), raster, direct), default));
         Assert.Null(mismatched.Prepare(Area.Full, original, new(Area.Full, raster, Reading("Главный Корпус", .66)), default));
         Assert.Null(mismatched.Prepare(Area.Full, direct, new(Area.Full, raster, direct), default));
+        Assert.Null(mismatched.Prepare(Area.Full, original, new(Area.Full, raster, Reading(direct.Raw, .01)), default));
 
         var planner = new LeanNameReview(null);
         var plan = planner.Prepare(Area.Full, original, new(Area.Full, raster, direct), default);
@@ -55,7 +56,7 @@ public sealed class LeanNameReviewTests
         Assert.NotNull(input);
         Assert.Null(planner.Review(1, input, (_, _) => Reading("Главный Kopпyc", .99), default));
         var second = new LeanNameReview(null);
-        Assert.Null(second.Review(1, input, (_, _) => Reading(direct.Raw, .40), default));
+        Assert.Null(second.Review(1, input, (_, _) => Reading(direct.Raw, .73), default));
         Assert.Throws<OperationCanceledException>(() => new LeanNameReview(null).Prepare(Area.Full, earlier,
             new(Area.Full, Field(), direct), new CancellationToken(true)));
     }
@@ -75,6 +76,27 @@ public sealed class LeanNameReviewTests
         Assert.Equal(ordinary.Languages, preview.Languages);
         Assert.Equal("rus", MainViewModel.ProfileDefaults(lean: false).Languages);
         Assert.Equal("rus+eng", MainViewModel.ProfileDefaults(lean: true).Languages);
+        Assert.True(MainViewModel.SelectLeanProfile(null, packaged: true));
+        Assert.True(MainViewModel.SelectLeanProfile("1", packaged: false));
+        Assert.False(MainViewModel.SelectLeanProfile(null, packaged: false));
+    }
+
+    [Fact]
+    public void OfficialBundleNeverReturnsMissingOrCorruptWeights()
+    {
+        var folder = Directory.CreateTempSubdirectory("dr-lean-unverified-bundle-");
+        var bad = Path.Combine(folder.FullName, "eslav_PP-OCRv5_rec_mobile.onnx");
+        try
+        {
+            Assert.Throws<InvalidDataException>(() => OfficialPaddleV5.LoadFrom(folder.FullName, "eslav"));
+            File.WriteAllBytes(bad, new byte[1_000_000]);
+            Assert.Throws<InvalidDataException>(() => OfficialPaddleV5.LoadFrom(folder.FullName, "eslav"));
+        }
+        finally
+        {
+            File.Delete(bad);
+            folder.Delete();
+        }
     }
 
     private static OcrReading Reading(string value, double score) => new(value, score, score, value);

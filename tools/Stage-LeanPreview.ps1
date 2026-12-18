@@ -66,4 +66,12 @@ foreach ($name in $expected.Keys) {
 if (!(Test-Path -LiteralPath $targetLauncher)) {
     [IO.File]::Copy($launcher, $targetLauncher, $false)
 }
+$profileMarker = Join-Path $new.FullName 'DRenamer.LeanPreview'
+if (!(Test-Path -LiteralPath $profileMarker)) {
+    $stream = [IO.File]::Open($profileMarker, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+    try { $stream.WriteByte(49) } finally { $stream.Dispose() }
+}
+if (!(Test-Path -LiteralPath $profileMarker -PathType Leaf)) {
+    throw 'The preview profile marker could not be verified. Do not start the preview.'
+}
 'Lean OCR preview staged. The original executable and default models were not changed.'

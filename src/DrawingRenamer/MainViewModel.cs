@@ -8,8 +8,11 @@ namespace DrawingRenamer;
 
 public sealed partial class MainViewModel : ObservableObject
 {
-    internal static bool LeanPreviewEnabled { get; } =
-        string.Equals(Environment.GetEnvironmentVariable("DRENAMER_ADAPTIVE_LEAN_OCR"), "1", StringComparison.Ordinal);
+    internal static bool LeanPreviewEnabled { get; } = SelectLeanProfile(
+        Environment.GetEnvironmentVariable("DRENAMER_ADAPTIVE_LEAN_OCR"),
+        File.Exists(Path.Combine(AppContext.BaseDirectory, "DRenamer.LeanPreview")));
+    internal static bool SelectLeanProfile(string? flag, bool packaged) =>
+        packaged || string.Equals(flag, "1", StringComparison.Ordinal);
     internal static string DataFolderName => LeanPreviewEnabled ? "DrawingRenamer-LeanPreview" : "DrawingRenamer-GPU";
     private readonly string settingsPath;
     private readonly DiagnosticLog? log;

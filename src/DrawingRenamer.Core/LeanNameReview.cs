@@ -14,7 +14,7 @@ internal sealed class LeanNameReview(DiagnosticLog? log)
         token.ThrowIfCancellationRequested();
         if (inspections >= 3 || direct is null || direct.Region != field ||
             !HasLiteralSuffix(original.Raw, direct.Reading.Raw) ||
-            !double.IsFinite(direct.Reading.Confidence) ||
+            !double.IsFinite(direct.Reading.Confidence) || direct.Reading.Confidence < .50 ||
             !string.Equals(DrawingAnalyzer.NormalizeName(original.Raw),
                 DrawingAnalyzer.NormalizeOcrName(original.Text), StringComparison.Ordinal))
             return null;
@@ -49,7 +49,7 @@ internal sealed class LeanNameReview(DiagnosticLog? log)
             t.ThrowIfCancellationRequested();
             var direct = prepared.Direct;
             if (!string.Equals(second.Raw, direct.Raw, StringComparison.Ordinal) ||
-                !double.IsFinite(second.Confidence) || second.Confidence < direct.Confidence)
+                !double.IsFinite(second.Confidence) || second.Confidence < Math.Max(.74, direct.Confidence))
                 return null;
             // Keep the weaker witnessed confidence; agreement is still correlated.
             return direct with { Text = direct.Raw };
