@@ -14,6 +14,7 @@ using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_,e) => { e.Cancel = true; cancel.Cancel(); };
 try
 {
+    if (args is ["--stress", var synthetic, var stressMode]) return Stress.Run(synthetic,stressMode,cancel.Token);
     if (args is ["--self-test"]) { SelfTest.Run(); Console.WriteLine("{\"selfTest\":true}"); return 0; }
     if (args is ["--compare", var left, var right])
     {
