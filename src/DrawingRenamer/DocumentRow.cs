@@ -206,7 +206,9 @@ public sealed partial class DocumentRow : ObservableObject
             : "Проверьте обе графы.";
         Diagnostic = NameError ?? (candidate.AdaptiveConflict
             ? "Повторные чтения графы расходятся. Сверьте символы с изображением."
-            : $"{source} {guidance}");
+            : candidate.AdaptiveTokenReview
+                ? "В распознанной графе есть сомнительные символы. Сверьте их с изображением."
+                : $"{source} {guidance}");
         OnPropertyChanged(nameof(HasDocumentName));
     }
 

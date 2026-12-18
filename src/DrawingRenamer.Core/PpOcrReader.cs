@@ -6,7 +6,7 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 namespace DrawingRenamer;
 
 // Raw is the selected CTC text before language/lookalike substitutions or punctuation cleanup.
-internal readonly record struct OcrReading(string Text, double Confidence, double Score, string Raw)
+internal readonly record struct OcrReading(string Text, double Confidence, double Score, string Raw, OcrTokenEvidence? Tokens = null)
 {
     internal static OcrReading Empty => new("", 0, 0, "");
 }
@@ -30,12 +30,13 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
     // A recovery pass runs one existing model, once per line, without the legacy shears/English retries.
     internal OcrReading Observe(Raster raster, int turn, CancellationToken token, bool preferEnglish = false,
-        bool isDesignation = false, bool singleLine = false, bool recoveryPass = false)
+        bool isDesignation = false, bool singleLine = false, bool recoveryPass = false,
+        bool captureTokens = false, bool allowFocusSource = false, bool requireSingleBand = false)
     {
         token.ThrowIfCancellationRequested();
         var upright = raster.Orient(turn);
         var model = !russian || (recoveryPass && preferEnglish && languages == "rus+eng") ? English : EastSlavic;
-        var best = Recognize(upright, model);
+        var best = Recognize(upright, model, allowFocusSource && !singleLine);
         if (!recoveryPass && best.Confidence < .97 && best.Text.Length > 0)
         {
             // The lettering can be inclined even after the page and stamp are aligned.
@@ -50,7 +51,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
         if (!recoveryPass && preferEnglish && languages == "rus+eng" && !best.Text.Any(IsCyrillic))
         {
-            var english = Recognize(upright, English);
+            var english = Recognize(upright, English, allowFocusSource && !singleLine);
             if (english.Score > best.Score) best = english;
         }
 
@@ -58,16 +59,21 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         if (russian) best = best with { Text = PreferCyrillic(best.Text) };
         return best;
 
-        OcrReading Recognize(Raster image, Backend recognizer)
+        OcrReading Recognize(Raster image, Backend recognizer, bool canFocus = false)
         {
             token.ThrowIfCancellationRequested();
             var lines = FindLines(image);
-            if (lines.Count == 0 || recoveryPass && lines.Count > 3) return OcrReading.Empty;
+            if (lines.Count == 0 || (requireSingleBand && lines.Count != 1) ||
+                (recoveryPass && lines.Count > 3)) return OcrReading.Empty;
 
             var height = lines.Max(line => line.Bottom - line.Top);
-            var readings = lines.Where(line => line.Bottom - line.Top >= height * .35)
-                .Select(line => recognizer.ReadLine(image, line, token, useGpu, gpuAdapterName, log, () => FellBackToCpu = true))
-                .Where(line => line.Text.Length > 0).ToArray();
+            var inferred = lines.Where(line => line.Bottom - line.Top >= height * .35)
+                .Select(line => recognizer.ReadLine(image, line, token, useGpu, gpuAdapterName, log, () => FellBackToCpu = true,
+                    captureTokens, canFocus && lines.Count == 1));
+            // An empty recognized line is omitted from the original joined OCR result
+            // but still constitutes missing evidence for the opt-in review.
+            var allReadings = captureTokens ? inferred.ToArray() : null;
+            var readings = (allReadings ?? inferred).Where(line => line.Text.Length > 0).ToArray();
             if (readings.Length == 0) return OcrReading.Empty;
 
             var raw = string.Join(" ", readings.Select(line => line.Text));
@@ -76,7 +82,8 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
             var confidence = readings.Average(line => line.Confidence);
             var score = confidence;
             if (isDesignation && !text.Any(char.IsDigit)) score -= .12;
-            return new(text, confidence, score, raw);
+            return new(text, confidence, score, raw, captureTokens
+                ? OcrTokenEvidence.Collect(allReadings!, canFocus && lines.Count == 1 ? image : null) : null);
         }
 
         List<Line> FindLines(Raster image)
@@ -160,8 +167,8 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
         private bool reportedGpu;
         private bool reportedFallback;
 
-        internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token,
-            bool useGpu, string? gpuAdapterName, DiagnosticLog? log, Action onFallback)
+        internal OcrLineReading ReadLine(Raster image, Line line, CancellationToken token,
+            bool useGpu, string? gpuAdapterName, DiagnosticLog? log, Action onFallback, bool captureTokens, bool allowProjection)
         {
             if (useGpu)
             {
@@ -185,7 +192,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                         try
                         {
                             gpu ??= new Model(language, selected.DxgiIndex);
-                            var result = gpu.ReadLine(image, line, token);
+                            var result = gpu.ReadLine(image, line, token, captureTokens, allowProjection);
                             if (!reportedGpu && log is not null)
                             {
                                 log.Info("OCR.Device", $"Model={language}; Requested=GPU; Active=DirectML; Adapter={selected.Name}; DxgiIndex={selected.DxgiIndex}");
@@ -212,13 +219,16 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
             else if (log is not null && Interlocked.Exchange(ref reportedCpu, 1) == 0)
                 log.Info("OCR.Device", $"Model={language}; Requested=CPU; Active=CPU");
 
-            return cpu.Value.ReadLine(image, line, token);
+            return cpu.Value.ReadLine(image, line, token, captureTokens, allowProjection);
         }
     }
 
     private sealed class Model : IDisposable
     {
         private const int ImageHeight = 48;
+        // The two shipped PP-OCRv5 recognizers produce T=W/8 for widths divisible
+        // by eight. Other shapes may be decoded but must not be used to crop.
+        private const int CtcInputStep = 8;
         private readonly InferenceSession session;
         private readonly string inputName;
         private readonly string[] alphabet;
@@ -243,18 +253,19 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
 
         public void Dispose() => session.Dispose();
 
-        internal (string Text, double Confidence) ReadLine(Raster image, Line line, CancellationToken token)
+        internal OcrLineReading ReadLine(Raster image, Line line, CancellationToken token, bool captureTokens, bool allowProjection)
         {
             token.ThrowIfCancellationRequested();
             DenseTensor<float> input;
-            int width;
+            int width, resizedWidth, margin;
+            double scaleX;
             using (OcrPerformanceProfile.Measure("Tensor"))
             {
                 var height = line.Bottom - line.Top;
-                var margin = Math.Max(1, height / 6);
+                margin = Math.Max(1, height / 6);
                 var scale = (height + 2 * margin) / (double)ImageHeight;
-                var resizedWidth = Math.Clamp((int)Math.Ceiling((line.Right - line.Left + 2 * margin) / scale), 1, 1280);
-                var scaleX = Math.Max(scale, (line.Right - line.Left + 2 * margin) / (double)resizedWidth);
+                resizedWidth = Math.Clamp((int)Math.Ceiling((line.Right - line.Left + 2 * margin) / scale), 1, 1280);
+                scaleX = Math.Max(scale, (line.Right - line.Left + 2 * margin) / (double)resizedWidth);
                 width = Math.Max(320, resizedWidth);
                 input = new DenseTensor<float>([1, 3, ImageHeight, width]);
                 var values = input.Buffer.Span;
@@ -277,6 +288,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                 }
             }
 
+            if (captureTokens) token.ThrowIfCancellationRequested(); // no additional native call after budget
             IDisposableReadOnlyCollection<DisposableNamedOnnxValue> result;
             using (OcrPerformanceProfile.Measure("OnnxRun", width))
                 result = session.Run([NamedOnnxValue.CreateFromTensor(inputName, input)]);
@@ -305,7 +317,23 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
                 }
                 previous = best;
             }
-            return (text.ToString().Trim(), count == 0 ? 0 : sum / count);
+            var raw = text.ToString().Trim();
+            var confidence = count == 0 ? 0 : sum / count;
+            var frames = scores.Length / classes;
+            if (!captureTokens || raw.Length == 0 || probabilities.Rank != 3 || probabilities.Dimensions[0] != 1 ||
+                probabilities.Dimensions[1] != frames) return new(raw, confidence);
+            CtcToken[] tokens;
+            using (OcrPerformanceProfile.Measure("TokenEvidence"))
+                tokens = CtcTokenEvidence.Analyze(scores, alphabet, token);
+            // Reject mismatched observations rather than attach them to a character
+            // chosen by a different path. The original CTC string/mean are unchanged.
+            if (tokens.Length == 0 || !string.Equals(raw,
+                string.Concat(tokens.Select(item => item.Text)).Trim(), StringComparison.Ordinal))
+                return new(raw, confidence);
+            var canProject = allowProjection && frames * CtcInputStep == width;
+            var projection = new CtcLineProjection(canProject, image.Width, line.Left, line.Right, width, resizedWidth,
+                CtcInputStep, line.Left - margin, scaleX);
+            return new(raw, confidence, tokens, frames, projection, line.Top, line.Bottom);
 
             byte Sample(int x, int y, int channel) => x >= 0 && x < image.Width &&
                 y >= 0 && y < image.Height ? image.Pixels[(y * image.Width + x) * 4 + channel] : (byte)255;

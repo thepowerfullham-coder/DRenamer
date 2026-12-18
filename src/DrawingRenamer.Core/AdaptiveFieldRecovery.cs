@@ -3,24 +3,30 @@ using System.Diagnostics;
 namespace DrawingRenamer;
 
 internal enum RecoveryAlphabet { English, Russian, Bilingual }
-internal enum RecoveryDecision { Retained, Conflict, Recovered }
+internal enum RecoveryDecision { Retained, Conflict, Recovered, TokenUncertain }
 internal readonly record struct RecoveryResult(OcrReading Reading, RecoveryDecision Decision);
 
 // One instance per document/manual selection. No static cache of images or document text.
-internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log)
+internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log, bool fadedRecovery = true, bool reviewTokens = false)
 {
     internal const int MaxFields = 4;
     internal const int MaxEdge = 1100;
     internal const int MaxPixels = MaxEdge * MaxEdge;
     internal const int BudgetMs = 3000;
-    private readonly Dictionary<(int Page, int Turn, Area Region, bool Designation, bool English, RecoveryAlphabet Alphabet), (OcrReading Linear, OcrReading Binary)?> observed = [];
+    internal bool FadedRecovery => fadedRecovery;
+    internal bool ReviewTokens => reviewTokens;
+    private readonly record struct FieldKey(int Page, int Turn, Area Region, bool Designation, bool English, RecoveryAlphabet Alphabet);
+    private readonly Dictionary<FieldKey, (OcrReading Linear, OcrReading Binary)?> observed = [];
+    // A focused compare and a whole-field faded re-read share admission. Do not retain source rasters here.
+    private readonly HashSet<FieldKey> focused = [];
+    private bool CanReadNewField => observed.Count + focused.Count < MaxFields && spent.ElapsedMilliseconds < BudgetMs;
     private readonly Stopwatch spent = new();
     private int locatorAttempts;
 
     internal ScanTitle[] Locate(Func<CancellationToken, IEnumerable<ScanTitle>> find, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (locatorAttempts >= 2 || spent.ElapsedMilliseconds >= BudgetMs) return [];
+        if (!FadedRecovery || locatorAttempts >= 2 || spent.ElapsedMilliseconds >= BudgetMs) return [];
         locatorAttempts++;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromMilliseconds(Math.Max(1, BudgetMs - spent.ElapsedMilliseconds)));
@@ -51,13 +57,14 @@ internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log)
     {
         token.ThrowIfCancellationRequested();
         var original = new RecoveryResult(baseline, RecoveryDecision.Retained);
-        if (!region.IsValid || baseline.Text.Length != 0 && baseline.Confidence >= .80) return original;
+        if (!FadedRecovery || !region.IsValid || baseline.Text.Length != 0 && baseline.Confidence >= .80) return original;
         // Repeated template hits can point at exactly the same page-space ROI. Reuse readings,
         // not decisions: another caller may bring different baseline evidence.
-        var key = (page, turn, region, designation, preferEnglish, alphabet);
+        var key = new FieldKey(page, turn, region, designation, preferEnglish, alphabet);
+        if (focused.Contains(key)) return original;
         if (observed.TryGetValue(key, out var cached))
-            return cached.HasValue ? Decide(baseline, cached.Value.Linear, cached.Value.Binary, designation, alphabet) : original;
-        if (spent.ElapsedMilliseconds >= BudgetMs || observed.Count >= MaxFields) return original;
+            return cached.HasValue ? Decide(baseline, cached.Value.Linear, cached.Value.Binary, designation, alphabet, ReviewTokens) : original;
+        if (!CanReadNewField) return original;
         observed.Add(key, null);
 
         // This is a soft admission deadline. A running native PDFium/ONNX call is not preempted.
@@ -77,7 +84,7 @@ internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log)
             var binary = read(pair.Value.Binary, t);
             t.ThrowIfCancellationRequested();
             observed[key] = (linear, binary);
-            var decision = Decide(baseline, linear, binary, designation, alphabet);
+            var decision = Decide(baseline, linear, binary, designation, alphabet, ReviewTokens);
             Trace(decision.Decision.ToString(), 2);
             return decision;
         }
@@ -100,8 +107,45 @@ internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log)
             $"Page={page}; Turn={turn}; Field={(designation ? "designation" : "name")}; ROI={region.X:F4},{region.Y:F4},{region.Width:F4},{region.Height:F4}; Result={result}; Views={passes}; ElapsedMs={spent.ElapsedMilliseconds - started}"));
     }
 
+    internal FocusDecision TryFocus(int page, int turn, Area region, OcrReading baseline,
+        Func<Raster, CancellationToken, OcrReading> read, CancellationToken token, RecoveryAlphabet alphabet)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!ReviewTokens || !region.IsValid || baseline.Tokens?.Source is not { } source) return FocusDecision.NoGrounding;
+        var key = new FieldKey(page, turn, region, true, false, alphabet);
+        if (!CanReadNewField || focused.Contains(key) || observed.ContainsKey(key)) return FocusDecision.Skipped;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(TimeSpan.FromMilliseconds(Math.Max(1, BudgetMs - spent.ElapsedMilliseconds)));
+        var t = limit.Token;
+        spent.Start();
+        try
+        {
+            var request = FocusedOcr.TryCreate(source, baseline.Raw, t);
+            if (request is null) return FocusDecision.NoGrounding;
+            focused.Add(key);
+            t.ThrowIfCancellationRequested();
+            var reread = read(request.Crop, t);
+            t.ThrowIfCancellationRequested();
+            // The context crop is from the exact selected field raster, not a page corner.
+            log?.Info("OCR.AdaptiveSymbol", FormattableString.Invariant(
+                $"Page={page}; Turn={turn}; CropPx={request.X},{request.Y},{request.Crop.Width},{request.Crop.Height}"));
+            return FocusedOcr.Compare(request, reread);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested && limit.IsCancellationRequested)
+        {
+            return FocusDecision.Unconfirmed;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException or
+            InvalidDataException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+        {
+            token.ThrowIfCancellationRequested();
+            return FocusDecision.Unconfirmed;
+        }
+        finally { spent.Stop(); }
+    }
+
     internal static RecoveryResult Decide(OcrReading baseline, OcrReading linear, OcrReading binary, bool designation,
-        RecoveryAlphabet alphabet = RecoveryAlphabet.English)
+        RecoveryAlphabet alphabet = RecoveryAlphabet.English, bool requireTokens = false)
     {
         var retained = new RecoveryResult(baseline, RecoveryDecision.Retained);
         var a = linear.Raw.Trim();
@@ -124,6 +168,8 @@ internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log)
         var normal = designation ? DrawingAnalyzer.NormalizeDesignation(a) : DrawingAnalyzer.NormalizeName(a);
         var legacy = designation ? DrawingAnalyzer.NormalizeDesignation(a, ocr: true) : DrawingAnalyzer.NormalizeOcrName(a);
         if (!string.Equals(normal, legacy, StringComparison.Ordinal)) return retained;
+        if (requireTokens && (linear.Tokens is not { Uncertain: false } || binary.Tokens is not { Uncertain: false }))
+            return new(baseline, RecoveryDecision.TokenUncertain);
         return new(new(a, confidence, Math.Min(linear.Score, binary.Score), a), RecoveryDecision.Recovered);
     }
 
