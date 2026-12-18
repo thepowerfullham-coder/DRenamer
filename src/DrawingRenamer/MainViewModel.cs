@@ -79,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Task ResetSettingsAsync() => WorkAsync(async () =>
     {
-        var defaults = new AppSettings();
+        var defaults = ProfileDefaults(LeanPreviewEnabled);
         if (!await SaveSettingsFileAsync(defaults)) return;
         ApplySettings(defaults);
         ReportSettings("Настройки сброшены к значениям по умолчанию и сохранены.");
@@ -88,11 +88,12 @@ public sealed partial class MainViewModel : ObservableObject
     public Task LoadSettingsAsync() => WorkAsync(async () =>
     {
         AppSettings settings;
-        try { settings = await Task.Run(() => AppSettingsStore.Load(settingsPath)); }
+        try { settings = await Task.Run(() => File.Exists(settingsPath) ?
+            AppSettingsStore.Load(settingsPath) : ProfileDefaults(LeanPreviewEnabled)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             log?.Warning("Settings", $"Load failed; using defaults. Path={settingsPath}", ex);
-            ApplySettings(new());
+            ApplySettings(ProfileDefaults(LeanPreviewEnabled));
             ReportSettings("Не удалось загрузить настройки. Используются значения по умолчанию.");
             return;
         }
@@ -109,6 +110,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (File.Exists(settingsPath)) ReportSettings("Настройки загружены.");
         log?.Info("Settings", $"Loaded. Path={settingsPath}; OCR={OcrEnabled}; Languages={Languages}; ScannerWatch={ScannerWatchEnabled}; SplitBatches={SplitScanBatches}");
     });
+
+    internal static AppSettings ProfileDefaults(bool lean) => lean ? new(Languages: "rus+eng") : new();
 
     private void ApplySettings(AppSettings settings)
     {
@@ -228,7 +231,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string? GpuAdapterName => GpuAdapterIndex > 0 ? GpuAdapterChoices[GpuAdapterIndex] : null;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LanguageIndex))]
-    public partial string Languages { get; set; } = "rus";
+    public partial string Languages { get; set; } = LeanPreviewEnabled ? "rus+eng" : "rus";
     [ObservableProperty] public partial string TemplateLabel { get; set; } = "Встроенные шаблоны ЕСКД";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SeparatorError))]

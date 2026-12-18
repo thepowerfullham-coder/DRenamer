@@ -364,21 +364,21 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                 }
             }
         }
-        if (leanNames is not null && pairs is [{ Verified: false, PreviewOnlyGeometry: false } candidate] &&
-            candidate.OcrConfidence is not null && candidate.LeanNameEvidence is { } prepared)
+        if (leanNames is not null && pairs is [{ Verified: false, PreviewOnlyGeometry: false } leanSelection] &&
+            leanSelection.OcrConfidence is not null && leanSelection.LeanNameEvidence is { } prepared)
         {
-            var proposal = leanNames.Review(candidate.Page, prepared,
+            var proposal = leanNames.Review(leanSelection.Page, prepared,
                 (image, t) => ocr.Observe(image, 0, t, recoveryPass: true), token);
             if (proposal is { } supported)
             {
                 var name = NormalizeName(supported.Raw);
-                if (ValidRecognizedPair(candidate.Designation, name))
+                if (ValidRecognizedPair(leanSelection.Designation, name))
                 {
-                    pairs[0] = candidate with { Name = name, Verified = false, LiteralRecoveryName = true,
+                    pairs[0] = leanSelection with { Name = name, Verified = false, LiteralRecoveryName = true,
                         NameConfidence = supported.Confidence, NameOcrScore = supported.Score,
-                        OcrConfidence = Math.Min(candidate.DesignationConfidence ?? 1, supported.Confidence),
-                        OcrScore = (candidate.DesignationScore ?? 0) + supported.Score };
-                    log?.Info("OCR.LeanName", $"Page={candidate.Page}; Accepted=True");
+                        OcrConfidence = Math.Min(leanSelection.DesignationConfidence ?? 1, supported.Confidence),
+                        OcrScore = (leanSelection.DesignationScore ?? 0) + supported.Score };
+                    log?.Info("OCR.LeanName", $"Page={leanSelection.Page}; Accepted=True");
                 }
             }
         }

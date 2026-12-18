@@ -38,6 +38,7 @@ public sealed class LeanNameReviewTests
     {
         Assert.NotNull(LeanNameReview.FindRightCut(Field(), default));
         Assert.Null(LeanNameReview.FindRightCut(Field(aligned: true), default));
+        Assert.Null(LeanNameReview.FindRightCut(Field(realPrefix: true), default));
         Assert.Null(LeanNameReview.FindRightCut(Field(twoRows: true), default));
         Assert.Null(LeanNameReview.FindRightCut(Field(bridge: true), default));
         Assert.False(LeanNameReview.HasLiteralSuffix("CКорпус", "Корпус"));
@@ -72,11 +73,13 @@ public sealed class LeanNameReviewTests
         Assert.True(preview.UseGpu);
         Assert.Equal(ordinary.GpuAdapterName, preview.GpuAdapterName);
         Assert.Equal(ordinary.Languages, preview.Languages);
+        Assert.Equal("rus", MainViewModel.ProfileDefaults(lean: false).Languages);
+        Assert.Equal("rus+eng", MainViewModel.ProfileDefaults(lean: true).Languages);
     }
 
     private static OcrReading Reading(string value, double score) => new(value, score, score, value);
 
-    private static Raster Field(bool aligned = false, bool twoRows = false, bool bridge = false)
+    private static Raster Field(bool aligned = false, bool twoRows = false, bool bridge = false, bool realPrefix = false)
     {
         var r = new Raster(400, 110, Enumerable.Repeat((byte)255, 400 * 110 * 4).ToArray());
         for (var x = 89; x < 309; x += 17)
@@ -84,6 +87,7 @@ public sealed class LeanNameReviewTests
         Fill(388, aligned ? 67 : 17, 394, aligned ? 76 : 29);
         // Keep a small detached left stroke byte-for-byte; the crop never reaches it.
         Fill(5, 11, 8, 17);
+        if (realPrefix) Fill(17, 58, 24, 72);
         if (twoRows) Fill(147, 23, 189, 36);
         if (bridge) Fill(308, 23, 388, 24);
         return r;

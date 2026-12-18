@@ -140,6 +140,23 @@ internal sealed class LeanNameReview(DiagnosticLog? log)
         int markLeft = w, markRight = 0, ink = 0, aboveBaseline = 0;
         var baselineTop = print.Top + height * .62;
         var baselineBottom = print.Bottom + height * .12;
+        // Pixels on the opposite edge will remain, but two correlated reads
+        // might both miss a genuine leading digit. Refuse meaningful left ink
+        // on this same baseline; only near-continuous edge rules are excluded.
+        for (var x = 0; x < w * .16; x++)
+        {
+            if ((x & 31) == 0) token.ThrowIfCancellationRequested();
+            int fromTop = 0, onBaseline = 0;
+            for (var y = 0; y < h; y++)
+            {
+                if (frameRows[y] || !Dark(x, y)) continue;
+                fromTop++;
+                if (y >= baselineTop && y <= baselineBottom) onBaseline++;
+            }
+            if (onBaseline >= Math.Max(2, height / 16) &&
+                !(x < w * .035 && fromTop >= h * .75))
+                return null;
+        }
         for (var y = 0; y < h; y++)
         {
             if ((y & 31) == 0) token.ThrowIfCancellationRequested();
