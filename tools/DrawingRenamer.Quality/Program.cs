@@ -22,9 +22,11 @@ try
         Pair Read(string file) => JsonSerializer.Deserialize<Pair>(File.ReadAllText(file),json)
             ?? throw new InvalidDataException();
         var a = Read(left); var b = Read(right);
-        if (a.Schema != 2 || b.Schema != 2 || a.Mode != "baseline" || b.Mode != "adaptive" ||
+        if (a.Schema != 2 || b.Schema != 2 || !Measures.ComparableModes(a.Mode,b.Mode) ||
             a.Backend != b.Backend || a.Fingerprint != b.Fingerprint || a.Cases.Length == 0 ||
-            a.Cases.Length != b.Cases.Length || a.Cases.Where((x,i)=>x.Index!=i || b.Cases[i].Index!=i ||
+            a.Cases.Length != b.Cases.Length ||
+            (b.Mode == "adaptive-symbols" && b.Cases.Any(c=>c.TokenReview is null)) ||
+            a.Cases.Where((x,i)=>x.Index!=i || b.Cases[i].Index!=i ||
                 x.Group!=b.Cases[i].Group || x.Category!=b.Cases[i].Category ||
                 x.WarmMs.Length!=b.Cases[i].WarmMs.Length).Any())
             throw new InvalidDataException("pair mismatch");
@@ -41,7 +43,7 @@ try
             changedStatus=slice.Count(p=>p.First.Status!=p.Second.Status),
         };
         var comparison=pairs.GroupBy(p=>p.First.Group).ToDictionary(g=>g.Key,g=>Compare(g.ToArray()));
-        Console.WriteLine(JsonSerializer.Serialize(new { schema=1, matchedInputs=true, byGroup=comparison },json));
+        Console.WriteLine(JsonSerializer.Serialize(new { schema=1, matchedInputs=true, leftMode=a.Mode, rightMode=b.Mode, byGroup=comparison },json));
         return 0; // measurement; not release approval
     }
     if (args.Length >= 6 && args[^1] == "--progress")
@@ -49,12 +51,23 @@ try
         progress = new RunProgress(Console.Error);
         args = args[..^1];
     }
-    if (args.Length is not (5 or 6) || args[2] is not ("baseline" or "adaptive") ||
+    if (args.Length is not (5 or 6) || args[2] is not ("baseline" or "adaptive" or "adaptive-symbols") ||
         !int.TryParse(args[4],out int passes) || passes is <1 or >10)
     {
-        Console.Error.WriteLine("usage: MANIFEST LOCAL_PDF_ROOT baseline|adaptive cpu|EXACT_DXGI_NAME WARM_PASSES [NEW_LOCAL_PAIR_JSON] [--progress] ; or --compare LEFT RIGHT; or --self-test"); return 2;
+        Console.Error.WriteLine("usage: MANIFEST LOCAL_PDF_ROOT baseline|adaptive|adaptive-symbols cpu|EXACT_DXGI_NAME WARM_PASSES [NEW_LOCAL_PAIR_JSON] [--progress] ; or --compare LEFT RIGHT; or --self-test"); return 2;
     }
     string mode=args[2], backend=args[3], root=Path.GetFullPath(args[1]);
+    // Keep source-compatible with the old Core. Reject unsupported modes rather than silently
+    // running phase 1 twice, before accessing corpus files or touching a pair-output path.
+    var options=new RecognitionOptions(Languages:"rus+eng") { DetectPageAlignment=true,ReadSheetNumber=true };
+    if (mode != "baseline") EnableTrueOption(options,"AdaptiveOcr");
+    var tokenReviewFlag = mode == "adaptive-symbols" ? typeof(Candidate).GetProperty("AdaptiveTokenReview") : null;
+    if (mode == "adaptive-symbols")
+    {
+        if (tokenReviewFlag?.PropertyType != typeof(bool) || !tokenReviewFlag.CanRead) throw new NotSupportedException();
+        EnableTrueOption(options,"AdaptiveTokenReview");
+    }
+    bool IsTokenReview(Candidate candidate) => Equals(tokenReviewFlag?.GetValue(candidate),true);
     if (root.StartsWith(@"\\",StringComparison.Ordinal) || !Directory.Exists(root) || new DriveInfo(Path.GetPathRoot(root)!).DriveType == DriveType.Network || PathContainsReparse(root)) throw new InvalidDataException();
     var labels=JsonSerializer.Deserialize<Manifest>(File.ReadAllText(args[0]),json);
     if (labels?.Schema!=1 || labels.Cases is null || labels.Cases.Length is <1 or >1000) throw new InvalidDataException();
@@ -87,18 +100,10 @@ try
     }
 
     if (args.Length==6 && File.Exists(args[5])) throw new IOException("pair file exists");
-    var options=new RecognitionOptions(Languages:"rus+eng") { DetectPageAlignment=true,ReadSheetNumber=true };
     if (backend!="cpu") {
         var match=OcrGpuAdapters.Enumerate().Where(a=>string.Equals(a.Name,backend,StringComparison.OrdinalIgnoreCase)).ToArray();
         if (match.Length!=1) throw new NotSupportedException();
         options=options with { UseGpu=true,GpuAdapterName=match[0].Name }; backend=match[0].Name;
-    }
-    if (mode=="adaptive") {
-        // The exact same harness must compile against the pinned, unmodified baseline assembly as well.
-        var flag=typeof(RecognitionOptions).GetProperty("AdaptiveOcr");
-        if (flag?.PropertyType!=typeof(bool)||!flag.CanWrite) throw new NotSupportedException();
-        flag.SetValue(options,true);
-        if (!Equals(flag.GetValue(options),true)) throw new InvalidOperationException();
     }
     var analyzer=new DrawingAnalyzer(); // no DiagnosticLog / external output
     var rows=new Observation[docs.Count];
@@ -124,7 +129,7 @@ try
             if (result.OcrGpuFellBackToCpu) throw new NotSupportedException("provider fallback");
             // Compare all candidates' visible fields and order, not just primary accuracy.
             var sig=SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { result.Status,result.PageCount,
-                result.Candidates.Count, Candidates=result.Candidates.Select(c=>new {c.Designation,c.Name,c.Page,c.Turn,c.SheetNumber,c.Regions,c.Verified}) }));
+                result.Candidates.Count, Candidates=result.Candidates.Select(c=>new {c.Designation,c.Name,c.Page,c.Turn,c.SheetNumber,c.Regions,c.Verified,TokenReview=IsTokenReview(c)}) }));
             var primary=result.Candidates.Count==1 ? result.Candidates[0] : null;
             if (pass==0)
             {
@@ -133,7 +138,8 @@ try
                     Measures.Score(l.Designation,primary?.Designation??""),Measures.Score(l.Name,primary?.Name??""),
                     Measures.IoU(l.DesignationBox,primary?.Page==l.Page?primary.Regions.Designation:null),
                     Measures.IoU(l.NameBox,primary?.Page==l.Page?primary.Regions.Name:null),ms,new double[passes],
-                    primary?.OcrConfidence is double score && double.IsFinite(score) ? score : null);
+                    primary?.OcrConfidence is double score && double.IsFinite(score) ? score : null,
+                    tokenReviewFlag is null ? null : result.Candidates.Any(IsTokenReview));
             }
             else
             {
@@ -167,6 +173,13 @@ catch(Exception e) when (e is not OutOfMemoryException) {
     progress?.Stop(cancelled:false);
     // Don't print exception.Message: it can contain a document name, path or OCR text.
     Console.Error.WriteLine($"quality: {e.GetType().Name}; HRESULT=0x{unchecked((uint)e.HResult):X8}. Check local inputs, provider, mode and fresh pair-file paths."); return 1;
+}
+static void EnableTrueOption(RecognitionOptions options, string name)
+{
+    var flag=typeof(RecognitionOptions).GetProperty(name);
+    if (flag?.PropertyType != typeof(bool) || !flag.CanRead || !flag.CanWrite) throw new NotSupportedException();
+    flag.SetValue(options,true);
+    if (!Equals(flag.GetValue(options),true)) throw new InvalidOperationException();
 }
 static bool PathContainsReparse(string directory)
 {

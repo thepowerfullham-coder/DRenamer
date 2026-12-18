@@ -15,6 +15,11 @@ internal static class SelfTest
         Is(Measures.Score(null,"X") is null); Is(Measures.Score("","") is {Exact:true,ReferenceWords:0});
         Is(Measures.Rate(1,0) is null && Measures.Percentile([1,2,3,4],.5)==2 && Measures.Percentile([1,2,3,4],.95)==4);
         Is(Measures.IoU(Area.Full,null)==0 && Measures.IoU(null,Area.Full) is null && Measures.IoU(Area.Full,Area.Full)==1);
+        Is(Measures.ComparableModes("baseline","adaptive"));
+        Is(Measures.ComparableModes("adaptive","adaptive-symbols"));
+        Is(!Measures.ComparableModes("baseline","adaptive-symbols"));
+        Is(!Measures.ComparableModes("adaptive-symbols","adaptive"));
+        Is(!Measures.ComparableModes("adaptive-symbols","adaptive-symbols"));
         // A filename may suggest a homologous-looking character, not certify what the pixels say.
         const string filenameLabel = "AB.О8.001";
         const string visuallyVerified = "АВ.08.001";

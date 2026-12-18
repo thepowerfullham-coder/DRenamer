@@ -9,11 +9,14 @@ internal record Label(string File, string Group, string Category, string? Design
 internal record Manifest(int Schema, Label[] Cases);
 internal record Field(bool Exact, int CharacterErrors, int ReferenceCharacters, int WordErrors, int ReferenceWords);
 internal record Observation(int Index, string Group, string Category, string Status, string? ExpectedStatus, int Candidates,
-    Field? D, Field? N, double? DIoU, double? NIoU, double FirstMs, double[] WarmMs, double? RawOcrScore);
+    Field? D, Field? N, double? DIoU, double? NIoU, double FirstMs, double[] WarmMs, double? RawOcrScore, bool? TokenReview = null);
 internal record Pair(int Schema, string Mode, string Backend, string Fingerprint, Observation[] Cases);
 
 internal static class Measures
 {
+    internal static bool ComparableModes(string left, string right) =>
+        (left,right) is ("baseline","adaptive") or ("adaptive","adaptive-symbols");
+
     internal static Field? Score(string? expected, string actual)
     {
         if (expected is null) return null;
@@ -88,6 +91,9 @@ internal static class Measures
             fieldsNeedingCorrection = a.Sum(x=>(x.D is { Exact:false }?1:0)+(x.N is { Exact:false }?1:0)),
             highScoreThreshold = .90, highScoreWithBothLabels = both.Count(x=>x.RawOcrScore >= .90),
             highScoreWrong = a.Count(x=>x.RawOcrScore >= .90 && Wrong(x)),
+            symbolReviewAssessed = a.Count(x=>x.TokenReview is not null),
+            documentsFlaggedForSymbolReview = a.Any(x=>x.TokenReview is not null)
+                ? (int?)a.Count(x=>x.TokenReview == true) : null,
             manualEditsObserved = (int?)null,
             singleCandidate = a.Count(x=>x.Candidates==1),
             designationBox = Boxes(a.Select(x=>x.DIoU)), nameBox = Boxes(a.Select(x=>x.NIoU)),
