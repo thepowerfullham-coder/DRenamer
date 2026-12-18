@@ -159,7 +159,10 @@ try
         firstDocumentMs=rows[0].FirstMs, firstPassMs=firstPass.Elapsed.TotalMilliseconds,
         processPeakWorkingSetBytes=process.PeakWorkingSet64, peakVramBytes=(long?)null,
         processStartToFirstObservationMs=firstResultSinceProcessStart, firstPassModelInitMs=firstProfile.Milliseconds("SessionInit"),
-        firstPassOnnxCalls=firstProfile.OnnxCalls, desktopStartupMs=(double?)null, groups=groupSummary };
+        firstPassOnnxCalls=firstProfile.OnnxCalls,
+        firstPassFocusedRecoveryWork=ReadWork(firstProfile,"FocusedRecovery"),
+        firstPassTokenEvidenceWork=ReadWork(firstProfile,"TokenEvidence"),
+        desktopStartupMs=(double?)null, groups=groupSummary };
     if (args.Length==6)
     {
         // Includes a digest of local evidence only for pairing; never upload this private file.
@@ -173,6 +176,20 @@ catch(Exception e) when (e is not OutOfMemoryException) {
     progress?.Stop(cancelled:false);
     // Don't print exception.Message: it can contain a document name, path or OCR text.
     Console.Error.WriteLine($"quality: {e.GetType().Name}; HRESULT=0x{unchecked((uint)e.HResult):X8}. Check local inputs, provider, mode and fresh pair-file paths."); return 1;
+}
+static object? ReadWork(OcrPerformanceProfile profile, string stage)
+{
+    // Older pinned binaries have no optional scope counters. Distinguish that from
+    // an instrumented run that attempted zero focused callbacks.
+    var method=typeof(OcrPerformanceProfile).GetMethod("WorkSummary",[typeof(string)]);
+    if (method is null) return null;
+    var m=method.Invoke(profile,[stage]);
+    var type=m?.GetType();
+    if (type?.GetProperty("Calls")?.GetValue(m) is not int calls ||
+        type.GetProperty("OnnxCalls")?.GetValue(m) is not int onnxCalls ||
+        type.GetProperty("ElapsedMilliseconds")?.GetValue(m) is not long elapsedMs)
+        throw new NotSupportedException();
+    return new { calls, onnxCalls, elapsedMs };
 }
 static void EnableTrueOption(RecognitionOptions options, string name)
 {
