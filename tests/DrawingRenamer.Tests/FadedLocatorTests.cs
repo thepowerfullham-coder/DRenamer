@@ -36,6 +36,25 @@ public sealed class FadedLocatorTests
     }
 
     [Fact]
+    public void RepeatedTableRowsInsideAnOtherwiseMatchingStampAreRejected()
+    {
+        var raster = Draw(209, true);
+        for (int y = 1001; y < 1088; y += 14)
+        for (int yy = y; yy < y + 2; yy++)
+        for (int x = 334; x < 612; x++)
+            raster.Pixels.AsSpan((yy * raster.Width + x) * 4, 3).Fill(209);
+        Assert.Empty(ScanTitleLocator.FindFaded(raster, 595, 842, Templates, t => raster.Orient(t), default));
+    }
+
+    [Fact]
+    public void NoRemainingDocumentTimeCannotYieldPartialGeometry()
+    {
+        var raster = Draw(209, true);
+        Assert.Empty(ScanTitleLocator.FindFaded(raster, 595, 842, Templates,
+            t => raster.Orient(t), default, TimeSpan.Zero));
+    }
+
+    [Fact]
     public void FlatPageSkipsRefinementAndCallerCanCancel()
     {
         var flat = new Raster(256, 256, new byte[256 * 256 * 4]);

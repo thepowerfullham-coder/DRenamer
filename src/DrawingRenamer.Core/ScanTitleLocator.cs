@@ -20,16 +20,19 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
     // Optional second pass, only after the normal locator missed. The looser threshold
     // affects rule/ink detection, never the source pixels passed to OCR or the UI.
     internal static IEnumerable<ScanTitle> FindFaded(Raster raster, double pageWidth, double pageHeight,
-        IReadOnlyList<TitleTemplate> templates, Func<int, Raster> renderUpright, CancellationToken token)
+        IReadOnlyList<TitleTemplate> templates, Func<int, Raster> renderUpright, CancellationToken token,
+        TimeSpan? remaining = null)
     {
         token.ThrowIfCancellationRequested();
-        if (raster.Width < 64 || raster.Height < 64 || (long)raster.Width * raster.Height > 6_000_000 ||
+        var cap = TimeSpan.FromSeconds(2);
+        var budget = new ProbeBudget(remaining is { } time && time < cap ? time : cap);
+        if (budget.Exhausted || raster.Width is < 64 or > 4096 || raster.Height is < 64 or > 4096 ||
+            (long)raster.Width * raster.Height > 6_000_000 ||
             !double.IsFinite(pageWidth) || !double.IsFinite(pageHeight) || pageWidth <= 0 || pageHeight <= 0)
             yield break;
         var limit = FadedInkLimit(raster, token);
-        if (limit == 0) yield break;
+        if (limit == 0 || budget.Exhausted) yield break;
 
-        var budget = new ProbeBudget();
         var stamps = FindAtThreshold(raster, pageWidth, pageHeight, templates, renderUpright, token, limit, budget)
             .Take(9).ToArray();
         // Don't expose the first match as authoritative if we stopped searching alternatives.
@@ -63,12 +66,17 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
         return newInk >= Math.Max(24, n / 1200) && newInk <= n / 6 ? (cutoff + 1) * 3 : 0;
     }
 
-    private sealed class ProbeBudget
+    private sealed class ProbeBudget(TimeSpan duration)
     {
-        private int pairsLeft = 12000;
-        internal bool Exhausted => pairsLeft < 0;
-        internal bool TryPair() => pairsLeft-- > 0;
-        internal void Abort() => pairsLeft = -1;
+        private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        private int pairsLeft = 12000, framesLeft = 64;
+        private long fieldPixelsLeft = 8_000_000;
+        private bool aborted;
+        internal bool Exhausted => aborted || clock.Elapsed >= duration;
+        internal bool TryPair() => pairsLeft-- > 0 && !Exhausted || Abort();
+        internal bool TryFrame() => framesLeft-- > 0 && !Exhausted || Abort();
+        internal bool TryPixels(long cost) => (fieldPixelsLeft -= cost) >= 0 && !Exhausted || Abort();
+        internal bool Abort() { aborted = true; return false; }
     }
 
     private static IEnumerable<ScanTitle> FindAtThreshold(Raster raster, double pageWidth, double pageHeight,
@@ -160,11 +168,19 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
                             revisionOnRight ? template.Designation.X : 175d / 185, 1)) continue;
                 }
 
-                var designation = FitText(grid, template.Designation, null, out _);
+                if (budget is not null)
+                {
+                    if (!budget.TryFrame()) yield break;
+                    // A faded generic table can share the outer dimensions and some form rules.
+                    // Additional positively identified cuts through the name cell invalidate this fit.
+                    // Faded-only recovery is deliberately limited to full, two-field stamps.
+                    if (!template.Title.IsValid || HasInteriorRules(grid, template.Title, budget, token)) continue;
+                }
+                var designation = FitText(grid, template.Designation, null, out _, token, budget);
                 if (!designation.IsValid) continue;
                 var lines = new List<Area>();
                 Area? nameWithDescenders = null;
-                var name = template.Title.IsValid ? FitText(grid, template.Title, lines, out nameWithDescenders) : default;
+                var name = template.Title.IsValid ? FitText(grid, template.Title, lines, out nameWithDescenders, token, budget) : default;
                 if (template.Title.IsValid && !name.IsValid) continue;
                 var frame = grid.Bounds(width, height).Rotate(-turn);
                 yield return new(new(designation, name, frame), turn, slope, lines, template, nameWithDescenders);
@@ -197,24 +213,51 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
         return hits >= 16;
     }
 
-    private Area FitText(Grid grid, Area field, List<Area>? lines, out Area? extended)
+    private bool HasInteriorRules(Grid grid, Area cell, ProbeBudget budget, CancellationToken token)
+    {
+        // Count separate strokes, not adjacent pixel rows from the same thick rule.
+        var steps = Math.Clamp((int)Math.Ceiling(cell.Height * grid.Height), 1, 256);
+        var insideRule = false;
+        int runs = 0;
+        for (int i = 1; i < steps; i++)
+        {
+            if ((i & 31) == 1)
+            {
+                token.ThrowIfCancellationRequested();
+                if (budget.Exhausted) return true;
+            }
+            var part = (double)i / steps;
+            if (part is < .07 or > .93) continue;
+            var y = cell.Y + cell.Height * part;
+            var hit = HasRule(grid, cell.X + cell.Width * .05, y, cell.Right - cell.Width * .05, y);
+            if (hit && !insideRule && ++runs >= 2) return true;
+            insideRule = hit;
+        }
+        return false;
+    }
+
+    private Area FitText(Grid grid, Area field, List<Area>? lines, out Area? extended,
+        CancellationToken token, ProbeBudget? budget)
     {
         extended = null;
         var w = (int)Math.Round(field.Width * grid.Width);
         var h = (int)Math.Round(field.Height * grid.Height);
-        if (w < 8 || h < 8) return default;
+        if (w < 8 || h < 8 || budget is not null && !budget.TryPixels((long)w * h)) return default;
         var origin = grid.Map(field.X * grid.Width, field.Y * grid.Height);
         var columns = new int[w];
         var rows = new int[h];
         var ink = new bool[w * h];
         for (var y = 2; y < h - 2; y++)
-        for (var x = 2; x < w - 2; x++)
         {
-            if (!Dark((int)Math.Round(origin.X + x - grid.Slope * y),
-                (int)Math.Round(origin.Y + y + grid.Slope * x))) continue;
-            columns[x]++;
-            rows[y]++;
-            ink[y * w + x] = true;
+            if ((y & 31) == 2 && StopRow()) return default;
+            for (var x = 2; x < w - 2; x++)
+            {
+                if (!Dark((int)Math.Round(origin.X + x - grid.Slope * y),
+                    (int)Math.Round(origin.Y + y + grid.Slope * x))) continue;
+                columns[x]++;
+                rows[y]++;
+                ink[y * w + x] = true;
+            }
         }
         var minX = Array.FindIndex(columns, count => count >= Math.Max(2, h * .04));
         var maxX = Array.FindLastIndex(columns, count => count >= Math.Max(2, h * .04));
@@ -225,6 +268,7 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
         {
             for (var first = minY; first <= maxY; first++)
             {
+                if ((first & 31) == 0 && StopRow()) return default;
                 if (!IsTextRow(rows[first])) continue;
                 var last = first;
                 while (last < maxY && (IsTextRow(rows[last + 1]) ||
@@ -233,8 +277,11 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
                 {
                     var lineColumns = new int[w];
                     for (var y = first; y <= last; y++)
-                    for (var x = minX; x <= maxX; x++)
-                        if (ink[y * w + x]) lineColumns[x]++;
+                    {
+                        if ((y & 31) == 0 && StopRow()) return default;
+                        for (var x = minX; x <= maxX; x++)
+                            if (ink[y * w + x]) lineColumns[x]++;
+                    }
                     var from = Array.FindIndex(lineColumns, n => n >= 2);
                     var to = Array.FindLastIndex(lineColumns, n => n >= 2);
                     if (to > from) lines.Add(Box(first, last, from, to));
@@ -248,6 +295,12 @@ internal sealed class ScanTitleLocator(Raster raster, int turn, int inkLimit = 5
             if (bottom > maxY) extended = Box(minY, bottom, minX, maxX);
         }
         return Box(minY, maxY, minX, maxX);
+
+        bool StopRow()
+        {
+            token.ThrowIfCancellationRequested();
+            return budget?.Exhausted == true;
+        }
 
         bool IsTextRow(int ink) => ink >= Math.Max(3, w * .025);
         Area Box(int first, int last, int from, int to)
