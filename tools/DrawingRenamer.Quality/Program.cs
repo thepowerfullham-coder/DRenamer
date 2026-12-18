@@ -12,6 +12,7 @@ var json = new JsonSerializerOptions {
 };
 using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_,e) => { e.Cancel = true; cancel.Cancel(); };
+RunProgress? progress = null;
 try
 {
     if (args is ["--stress", var synthetic, var stressMode]) return Stress.Run(synthetic,stressMode,cancel.Token);
@@ -43,10 +44,15 @@ try
         Console.WriteLine(JsonSerializer.Serialize(new { schema=1, matchedInputs=true, byGroup=comparison },json));
         return 0; // measurement; not release approval
     }
+    if (args.Length >= 6 && args[^1] == "--progress")
+    {
+        progress = new RunProgress(Console.Error);
+        args = args[..^1];
+    }
     if (args.Length is not (5 or 6) || args[2] is not ("baseline" or "adaptive") ||
         !int.TryParse(args[4],out int passes) || passes is <1 or >10)
     {
-        Console.Error.WriteLine("usage: MANIFEST LOCAL_PDF_ROOT baseline|adaptive cpu|EXACT_DXGI_NAME WARM_PASSES [NEW_LOCAL_PAIR_JSON] ; or --compare LEFT RIGHT; or --self-test"); return 2;
+        Console.Error.WriteLine("usage: MANIFEST LOCAL_PDF_ROOT baseline|adaptive cpu|EXACT_DXGI_NAME WARM_PASSES [NEW_LOCAL_PAIR_JSON] [--progress] ; or --compare LEFT RIGHT; or --self-test"); return 2;
     }
     string mode=args[2], backend=args[3], root=Path.GetFullPath(args[1]);
     if (root.StartsWith(@"\\",StringComparison.Ordinal) || !Directory.Exists(root) || new DriveInfo(Path.GetPathRoot(root)!).DriveType == DriveType.Network || PathContainsReparse(root)) throw new InvalidDataException();
@@ -57,8 +63,11 @@ try
     var docs=new List<(string Path,Label L)>();
     var files=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     using var fingerprint=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    progress?.Begin(RunProgress.Stage.Validate, labels.Cases.Length);
     foreach(var l in labels.Cases)
     {
+        cancel.Token.ThrowIfCancellationRequested();
+        var validationStarted = progress is not null ? Stopwatch.GetTimestamp() : 0L;
         // Flat local folders by design: no UNC, traversal, junctions or recursively discovered workplace files.
         if (l is null || string.IsNullOrWhiteSpace(l.File)||l.File!=Path.GetFileName(l.File)||
             l.File.IndexOfAny(Path.GetInvalidFileNameChars())>=0||!l.File.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase)||
@@ -74,6 +83,7 @@ try
         fingerprint.AppendData(SHA256.HashData(s));
         fingerprint.AppendData(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(l)));
         docs.Add((file,l));
+        progress?.Complete(Stopwatch.GetElapsedTime(validationStarted).TotalMilliseconds);
     }
 
     if (args.Length==6 && File.Exists(args[5])) throw new IOException("pair file exists");
@@ -97,9 +107,11 @@ try
     using var processClock=Process.GetCurrentProcess();
     var startedUtc=processClock.StartTime.ToUniversalTime();
     var firstProfile=new OcrPerformanceProfile();
+    progress?.Begin(RunProgress.Stage.Cold, docs.Count);
     var firstPass=Stopwatch.StartNew();
     for (int pass=0;pass<=passes;pass++)
     {
+        if (pass > 0) progress?.Begin(RunProgress.Stage.Warm, docs.Count, pass, passes);
         using var phaseProfile=pass==0?firstProfile.Activate():null;
         for(int i=0;i<docs.Count;i++)
         {
@@ -128,6 +140,7 @@ try
                 if (!sig.SequenceEqual(signatures[i])) throw new InvalidDataException("nondeterministic output");
                 rows[i].WarmMs[pass-1]=ms;
             }
+            progress?.Complete(ms,result.Status == RecognitionStatus.Error);
         }
         if(pass==0) firstPass.Stop();
     }
@@ -149,8 +162,9 @@ try
     }
     Console.WriteLine(JsonSerializer.Serialize(summary,json)); return 0;
 }
-catch(OperationCanceledException) { Console.Error.WriteLine("quality: cancelled"); return 3; }
+catch(OperationCanceledException) { progress?.Stop(cancelled:true); Console.Error.WriteLine("quality: cancelled"); return 3; }
 catch(Exception e) when (e is not OutOfMemoryException) {
+    progress?.Stop(cancelled:false);
     // Don't print exception.Message: it can contain a document name, path or OCR text.
     Console.Error.WriteLine($"quality: {e.GetType().Name}; HRESULT=0x{unchecked((uint)e.HResult):X8}. Check local inputs, provider, mode and fresh pair-file paths."); return 1;
 }
