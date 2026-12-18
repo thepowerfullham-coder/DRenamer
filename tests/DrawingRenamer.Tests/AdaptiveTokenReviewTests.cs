@@ -40,6 +40,8 @@ public sealed class AdaptiveTokenReviewTests
         var neverCalled = new Raster(1, 1, new byte[4]);
         using var fixture = new TestLogFolder();
         var recovery = new AdaptiveFieldRecovery(fixture.Log, reviewTokens: true);
+        var profile = new OcrPerformanceProfile();
+        using var sample = profile.Activate();
         int reads = 0, renders = 0;
         OcrReading Read(Raster raster, CancellationToken t)
         {
@@ -56,6 +58,9 @@ public sealed class AdaptiveTokenReviewTests
         Assert.Equal(baseline.Text, retained.Reading.Text);
         Assert.Equal(1, reads);
         Assert.Equal(0, renders);
+        var work = profile.WorkSummary("FocusedRecovery");
+        Assert.Equal(1, work.Calls);
+        Assert.Equal(0, work.OnnxCalls); // mock callback, no native call
         var entry = Assert.Single(File.ReadLines(fixture.Log.FilePath));
         using var parsed = JsonDocument.Parse(entry);
         var message = parsed.RootElement.GetProperty("Message").GetString();

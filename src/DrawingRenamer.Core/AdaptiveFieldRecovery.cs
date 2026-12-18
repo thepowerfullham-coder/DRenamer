@@ -124,7 +124,9 @@ internal sealed class AdaptiveFieldRecovery(DiagnosticLog? log, bool fadedRecove
             if (request is null) return FocusDecision.NoGrounding;
             focused.Add(key);
             t.ThrowIfCancellationRequested();
-            var reread = read(request.Crop, t);
+            OcrReading reread;
+            using (OcrPerformanceProfile.MeasureWork("FocusedRecovery"))
+                reread = read(request.Crop, t);
             t.ThrowIfCancellationRequested();
             // The context crop is from the exact selected field raster, not a page corner.
             log?.Info("OCR.AdaptiveSymbol", FormattableString.Invariant(

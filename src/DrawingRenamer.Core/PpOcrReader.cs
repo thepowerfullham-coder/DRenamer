@@ -323,7 +323,7 @@ internal sealed class PpOcrReader(string languages, bool useGpu = false, Diagnos
             if (!captureTokens || raw.Length == 0 || probabilities.Rank != 3 || probabilities.Dimensions[0] != 1 ||
                 probabilities.Dimensions[1] != frames) return new(raw, confidence);
             CtcToken[] tokens;
-            using (OcrPerformanceProfile.Measure("TokenEvidence"))
+            using (OcrPerformanceProfile.MeasureWork("TokenEvidence"))
                 tokens = CtcTokenEvidence.Analyze(scores, alphabet, token);
             // Reject mismatched observations rather than attach them to a character
             // chosen by a different path. The original CTC string/mean are unchanged.
