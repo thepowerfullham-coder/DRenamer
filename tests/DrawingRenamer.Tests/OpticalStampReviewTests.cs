@@ -41,6 +41,39 @@ public sealed class OpticalStampReviewTests
     }
 
     [Fact]
+    public void DifferentPaidViewsOfSameUprightCellCanRetainAnAlreadyReadDesignation()
+    {
+        var frame = new Area(.08, .84, .89, .14);
+        var form2 = new LocatedTitle(TitleTemplate.Defaults[1], frame, 0, true);
+        var form5 = new LocatedTitle(TitleTemplate.Defaults[4], frame, 0, true);
+        Candidate Read(LocatedTitle title, string raw, string text, double confidence) =>
+            new(text, "Корпус", 1, title.Turn, title.Regions, "OCR", .68)
+            {
+                Template = title.Template, DesignationFromOcr = true, StampDesignationRaw = raw,
+                DesignationConfidence = confidence
+            };
+        var narrow = Read(form2, "AБВ.123.004", "АБВ.123.004", .88);
+        var wide = Read(form5, "AБВ.123.004", "АБВ.123.004", .90);
+        var fitted = Read(form5, "A6В.123004", "А6В.123004", .94);
+
+        Assert.Same(wide, OpticalStampReview.AgreedDirectDesignation(fitted, [narrow, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow, wide, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { Regions = wide.Regions }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { StampDesignationRaw = "АБВ.123.004" }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { DesignationConfidence = .45 }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { Page = 2 }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { Turn = 1 }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted, [narrow with { Template = form2.Template with { Name = "user" } }, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted with
+            { Regions = fitted.Regions with { Designation = fitted.Regions.Name } }, [narrow, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted with
+            { Regions = fitted.Regions with { Designation = frame } }, [narrow, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted with { DesignationFromOcr = false }, [narrow, wide]));
+        Assert.Null(OpticalStampReview.AgreedDirectDesignation(fitted with { Designation = wide.Designation }, [narrow, wide]));
+    }
+
+    [Fact]
     public void APageDisambiguatedForOcrCannotSchedulePhysicalEdits()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "scan-form1.pdf");

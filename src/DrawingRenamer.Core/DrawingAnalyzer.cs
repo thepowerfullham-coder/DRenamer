@@ -131,6 +131,9 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                             log?.Warning("Recognition", $"Alignment detection failed. Source={path}; Page={number}", ex);
                         }
                     }
+                    var stockOriginalScan = options.AdaptiveLeanReview && leanNames is not null && isScan &&
+                        recognitionAlignment == PageAlignment.Original;
+                    var directDesignationViews = stockOriginalScan ? new List<Candidate>(2) : null;
                     var found = Find(sheet?.Lines(token) ?? [], width, height, templates, token).ToList();
                     ScanTitle[]? fittedScans = null;
                     LocatedTitle? primary = null;
@@ -200,9 +203,12 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                         if (!HasBothFields(candidate) && options.OcrEnabled)
                         {
                             var recognized = ReadOcr(path, candidate, ocr, token, alignment: recognitionAlignment, adaptive: location.Verified ? adaptive : null,
-                                captureStamp: location.Verified && OpticalStampReview.SameStamp(primary, location.Turn, location.PageFrame, location.Template),
+                                captureStamp: location.Verified && (OpticalStampReview.SameStamp(primary, location.Turn, location.PageFrame, location.Template) ||
+                                    stockOriginalScan && OpticalStampReview.IsTrustedUpright(location.Turn, location.PageFrame, location.Template)),
                                 leanName: isScan && location.Verified && OpticalStampReview.IsTrustedUpright(location.Turn,
                                     location.PageFrame, location.Template) ? leanNames : null);
+                            if (directDesignationViews is not null && recognized.StampDesignationRaw is not null)
+                                directDesignationViews.Add(recognized);
                             if (scan is not null && candidate.Name.Length == 0 && recognized.OcrConfidence < .92)
                             {
                                 fittedScans ??= ScanTitleLocator.Find(scan, width, height, templates,
@@ -253,7 +259,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                                 with { Template = stamp.Template, PreviewOnlyGeometry = fadedFrame };
                             locatedTitle = true;
                             if (!HasBothFields(candidate)) candidate = ReadOcr(path, candidate, ocr, token, stamp, recognitionAlignment, adaptive,
-                                captureStamp: !fadedFrame && OpticalStampReview.SameStamp(primary, stamp.Turn, stamp.Regions.TitleBlock, stamp.Template),
+                                captureStamp: !fadedFrame && (OpticalStampReview.SameStamp(primary, stamp.Turn, stamp.Regions.TitleBlock, stamp.Template) ||
+                                    stockOriginalScan && OpticalStampReview.IsTrustedUpright(stamp.Turn, stamp.Regions.TitleBlock, stamp.Template)),
                                 leanName: !fadedFrame && OpticalStampReview.IsTrustedUpright(stamp.Turn,
                                     stamp.Regions.TitleBlock, stamp.Template) ? leanNames : null);
                             if (!stamp.Template.Title.IsValid)
@@ -277,6 +284,18 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                                 .MaxBy(c => c.NameOcrScore);
                             if (clearerName is not null && clearerName.NameOcrScore > candidate.NameOcrScore + .02)
                                 candidate = WithEvidence(candidate, clearerName, name: true, adaptive?.FadedRecovery == true);
+                            if (directDesignationViews is { Count: >= 2 } &&
+                                OpticalStampReview.AgreedDirectDesignation(candidate, directDesignationViews) is { } direct &&
+                                ValidRecognizedPair(direct.Designation, candidate.Name))
+                            {
+                                candidate = WithEvidence(candidate, direct, name: false, adaptive: false) with
+                                {
+                                    LiteralRecoveryDesignation = true,
+                                    OcrConfidence = Math.Min(candidate.OcrConfidence ?? 1, direct.DesignationConfidence!.Value),
+                                    OcrScore = (direct.DesignationScore ?? 0) + candidate.NameOcrScore
+                                };
+                                log?.Info("OCR.LeanDesignation", $"Page={number}; TwoExistingDirectViews=True");
+                            }
                             if (candidate.OcrConfidence is not < .35 &&
                                 ValidRecognizedPair(candidate.Designation, candidate.Name))
                                 fittedMatches.Add(candidate);
@@ -349,11 +368,13 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                             var chosen = review.Upright[0];
                             var optical = ReviewStampDesignation(path, chosen, ocr, stampReview, review.View.Value.Alignment, token,
                                 requireUnchangedLiteral: options.AdaptiveLeanReview);
-                            if (optical is null) continue;
+                            // The verified divider rules can reject the competing table even
+                            // when source optics do not justify changing the real stamp text.
+                            if (optical is null && !options.AdaptiveLeanReview) continue;
                             pairs = pairs.Where(c => !review.Divided.Contains(c)).Select(c =>
-                                ReferenceEquals(c, chosen) ? optical : c).ToArray();
+                                ReferenceEquals(c, chosen) ? optical ?? chosen : c).ToArray();
                             stampReviewOnlyPages!.Add(chosen.Page);
-                            log?.Info("OCR.AdaptiveStamp", $"Page={chosen.Page}; RemovedDividedCandidates={review.Divided.Length}");
+                            log?.Info("OCR.AdaptiveStamp", $"Page={chosen.Page}; RemovedDividedCandidates={review.Divided.Length}; DesignationSupported={optical is not null}");
                         }
                     }
                 }

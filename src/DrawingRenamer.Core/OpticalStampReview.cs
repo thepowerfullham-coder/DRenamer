@@ -38,6 +38,54 @@ internal sealed class OpticalStampReview(DiagnosticLog? log)
     internal static bool IsTrustedUpright(int turn, Area? pageFrame, TitleTemplate? template) =>
         turn == 0 && AllowedPrimary(template) && pageFrame is { IsValid: true, Width: >= .48, Right: >= .90, Bottom: >= .93 };
 
+    internal static Candidate? AgreedDirectDesignation(Candidate fitted, IReadOnlyList<Candidate> previous)
+    {
+        if (fitted.Verified || fitted.PreviewOnlyGeometry || fitted.LiteralRecoveryDesignation ||
+            !fitted.DesignationFromOcr || fitted.StampDesignationRaw is null ||
+            !IsTrustedUpright(fitted.Turn, fitted.Regions.TitleBlock, fitted.Template) ||
+            fitted.Regions.TitleBlock is not { } fittedFrame) return null;
+
+        var views = previous.Where(c => c.Page == fitted.Page && !c.Verified && !c.PreviewOnlyGeometry &&
+            c.DesignationFromOcr && c.StampDesignationRaw is not null &&
+            IsTrustedUpright(c.Turn, c.Regions.TitleBlock, c.Template) &&
+            c.Regions.TitleBlock is { } frame && TitleLocator.SameFrame(fittedFrame, frame)).Take(3).ToArray();
+        if (views is not [var a, var b] || a.Regions.TitleBlock != b.Regions.TitleBlock ||
+            ReferenceEquals(a.Template, b.Template) ||
+            (a.DesignationConfidence is not (>= .80 and <= 1)) ||
+            (b.DesignationConfidence is not (>= .80 and <= 1))) return null;
+
+        var x = a.Regions.Designation;
+        var y = b.Regions.Designation;
+        var fittedCell = fitted.Regions.Designation;
+        // The two paid direct renders use distinct apertures of the same role,
+        // not an identical crop/score duplicated between template hypotheses.
+        if (!x.IsValid || !y.IsValid || !fittedCell.IsValid || x.X != y.X || x.Y != y.Y || x.Height != y.Height ||
+            Math.Abs(x.Width - y.Width) < Math.Max(x.Width, y.Width) * .06 ||
+            !SameField(x, fittedCell) || !SameField(y, fittedCell)) return null;
+
+        var raw = a.StampDesignationRaw!.Trim();
+        if (raw.Length is < 6 or > 160 || !raw.Any(char.IsAsciiDigit) ||
+            raw.Any(c => char.IsControl(c) || c == '\uFFFD') ||
+            !string.Equals(raw, b.StampDesignationRaw!.Trim(), StringComparison.Ordinal) ||
+            string.Equals(raw, fitted.StampDesignationRaw.Trim(), StringComparison.Ordinal) ||
+            !string.Equals(a.Designation, b.Designation, StringComparison.Ordinal) ||
+            string.Equals(a.Designation, fitted.Designation, StringComparison.Ordinal)) return null;
+
+        // Only carry an already-selected display reading; do not infer missing
+        // punctuation, transliterate or repair a glyph on this path.
+        return ReferenceEquals(a.Template, fitted.Template) ? a :
+            ReferenceEquals(b.Template, fitted.Template) ? b : null;
+
+        static bool SameField(Area outer, Area cell)
+        {
+            var width = Math.Max(0, Math.Min(outer.Right, cell.Right) - Math.Max(outer.X, cell.X));
+            var height = Math.Max(0, Math.Min(outer.Bottom, cell.Bottom) - Math.Max(outer.Y, cell.Y));
+            var smaller = Math.Min(outer.Width * outer.Height, cell.Width * cell.Height);
+            var larger = Math.Max(outer.Width * outer.Height, cell.Width * cell.Height);
+            return smaller >= .7 * larger && width * height >= .9 * smaller;
+        }
+    }
+
     private static bool AllowedPrimary(TitleTemplate? template) =>
         ReferenceEquals(template, TitleTemplate.Defaults[0]) || ReferenceEquals(template, TitleTemplate.Defaults[1]) ||
         ReferenceEquals(template, TitleTemplate.Defaults[4]);
