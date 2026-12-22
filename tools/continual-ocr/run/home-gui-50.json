@@ -1,24 +1,59 @@
 {
-  "status": "PARTIAL: desktop window transport closed before B1 analysis start. Real candidate accuracy and timing on 50 PDFs are not yet measured. This is not a candidate result.",
-  "cases": 50,
-  "pages": 60,
+  "status": "COMPLETE",
+  "decision": "Research only: unchanged real GUI results and no stable speedup; separate fresh holdout violates the no-lost-critical-designation rule, so retain 1.17.0.",
   "device": "HOME-SERVER",
   "entry_point": "real DRenamer Windows UI",
   "engine": "ppocr/eslav",
   "cpu_workers": 8,
-  "original_baseline_A0": {
+  "timing": "wall seconds for native Analysis.Completed, entire 50-file batch",
+  "actual_native_completed_runs": 6,
+  "verified_read_only_inputs_after": 50,
+  "same_exact_inputs_across_all_runs": true,
+  "per_completed_run": {
+    "cases_processed": 50,
+    "pages": 60,
+    "preserved": 0,
+    "failures": 0
+  },
+  "official_1_17_0": {
     "wall_seconds": [
       111.718,
       114.584
     ],
     "median_seconds": 113.151
   },
-  "same_core_original_model_Aeq": {
-    "wall_seconds": [
-      122.761
-    ]
+  "historical_1_17_0_separate": {
+    "published_median_seconds": 120.2985,
+    "designation_correct": 43,
+    "name_correct": 41,
+    "both_correct": 40,
+    "both_blank": 6
   },
-  "all_completed_controls": {
+  "matched_experiment": {
+    "order": [
+      "Aeq1",
+      "B1",
+      "B2",
+      "Aeq2"
+    ],
+    "wall_seconds": [
+      122.761,
+      119.258,
+      114.084,
+      110.216
+    ],
+    "Aeq_median_seconds": 116.4885,
+    "B_median_seconds": 116.671,
+    "B_minus_Aeq_median_seconds": 0.1825,
+    "relative_percent": 0.15667,
+    "forward_B_minus_Aeq_seconds": -3.503,
+    "reverse_B_minus_Aeq_seconds": 3.868,
+    "same_core_and_ort": true,
+    "same_package_files_out_of_528": 527,
+    "sole_differing_file": "eslav PP-OCRv5 model",
+    "candidate_sha256": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606"
+  },
+  "metrics_identical_in_each_run": {
     "designation_correct": 43,
     "name_correct": 41,
     "both_correct": 40,
@@ -30,25 +65,37 @@
     "engine_review": 47,
     "engine_missing": 3,
     "UI_check_rows": 50,
-    "historical_control_signatures_matching": 300,
-    "historical_control_signatures_compared": 300
+    "false_ready": 0,
+    "pages_with_crop": 57,
+    "pages_manual": 3
   },
-  "historical_baseline_separate": {
-    "published_median_seconds": 120.2985,
-    "designation_correct": 43,
-    "name_correct": 41,
-    "both_correct": 40,
-    "both_blank": 6
+  "paired_Aeq_vs_B": {
+    "designation_correct_gained": 0,
+    "designation_correct_lost": 0,
+    "name_correct_gained": 0,
+    "name_correct_lost": 0,
+    "both_correct_gained": 0,
+    "both_correct_lost": 0,
+    "equal_gui_cells": 300,
+    "compared_gui_cells": 300,
+    "fields_identical": true,
+    "page_alignment_identical": true,
+    "crop_fingerprints_identical": true,
+    "candidate_counts_unchanged": true,
+    "alternatives_unchanged": true,
+    "geometry_unchanged": true,
+    "note": "Output parity, not a count of correct fields."
   },
-  "candidate_B_4d63ced6": {
-    "analysis_started": false,
-    "completed_cases": 0,
-    "measured_wall_seconds": null,
-    "designation_correct": null,
-    "name_correct": null,
-    "both_correct": null
-  },
-  "no_cli_substitution": true,
+  "all_windows_regression_tests_passed_each_A0_Aeq_B": 578,
+  "skipped_tests_each": 0,
   "holdout_critical_gate_failed": true,
-  "source_private_files_published": false
+  "no_cli_substitution": true,
+  "source_private_files_published": false,
+  "final_integrity": {
+    "all_input_files_unchanged": true,
+    "test_settings_restored_to_initial_state": true,
+    "no_staged_process_remained": true,
+    "validated_model_core_and_runtime_hashes_after_all_runs": true,
+    "rename_invoked": false
+  }
 }

@@ -2,7 +2,7 @@
 
 Research branch only, based on `b3ebb35710574117a06d3ad65b1229c364380861`. The application still ships the original 1.17.0 SHX model by default. This is not a release. The earlier GOST candidate was rejected; this experiment does **not** load or continue its weights.
 
-[Русский отчёт: 1.17.0 и RKL@48 на тех же 50 PDF, свежие строки и статус фактического запуска](RESULTS-RU.md). The native A/B app comparison is pending: baseline A0 and Aeq controls are complete, but B1 did not begin analysis before the graphical session closed. Native regression tests (578/578 each on A0/Aeq/B) passed independently. Do not infer the real-PDF accuracy, speed, or timing delta of B from controls or head-only results.
+[Русский отчёт: 1.17.0 и RKL@48 на тех же 50 PDF, свежие строки и статус фактического запуска](RESULTS-RU.md). Completed: the native A/B comparison returned identical results for the same 50 PDFs, with no stable speedup. Retain 1.17.0. Native regression tests (578/578 each on A0/Aeq/B) passed independently.
 
 ## Final decision: do not promote
 
