@@ -1,0 +1,220 @@
+{
+  "groundtruth_sha256": "7c39ba00557e609e61e71a0aed1e911101c7c2c8cb97adb8ebaf7f48caab0bf3",
+  "case_count": 50,
+  "comparison_scope": "Exact first-page designation and name as actually displayed by WinUI on 50 unique PDF; case-sensitive Unicode. Original filenames not available to the grader. Independent single-reader visual ground truth. Status visible and engine status differ. Timing taken from Analyze completion.",
+  "runs": {
+    "A1": {
+      "counts": {
+        "designation_exact": 43,
+        "designation_nfc_whitespace": 43,
+        "designation_missing": 6,
+        "designation_chars": 1050,
+        "designation_edits": 127,
+        "designation_latin_in_output": 0,
+        "name_exact": 41,
+        "name_nfc_whitespace": 41,
+        "name_missing": 6,
+        "name_chars": 362,
+        "name_edits": 42,
+        "name_latin_in_output": 0,
+        "status:Проверить": 50,
+        "pair_exact": 40,
+        "false_ready": 0
+      },
+      "elapsed_seconds": 125.105,
+      "engine_status": {
+        "Review": 47,
+        "Missing": 3
+      },
+      "candidate_count_hist": {
+        "1": 44,
+        "3": 1,
+        "0": 3,
+        "2": 2
+      },
+      "system_cpu_avg": "76.677",
+      "process_cpu_avg": "36.549",
+      "min_free_ram_mib": "1991.359",
+      "peak_working_set_mib": "1189.293"
+    },
+    "B1": {
+      "counts": {
+        "designation_exact": 38,
+        "designation_nfc_whitespace": 38,
+        "designation_missing": 9,
+        "designation_chars": 1050,
+        "designation_edits": 213,
+        "designation_latin_in_output": 0,
+        "name_exact": 40,
+        "name_nfc_whitespace": 40,
+        "name_missing": 9,
+        "name_chars": 362,
+        "name_edits": 62,
+        "name_latin_in_output": 1,
+        "status:Проверить": 50,
+        "pair_exact": 38,
+        "false_ready": 0
+      },
+      "elapsed_seconds": 110.008,
+      "engine_status": {
+        "Review": 49,
+        "Missing": 1
+      },
+      "candidate_count_hist": {
+        "1": 41,
+        "2": 5,
+        "4": 2,
+        "3": 1,
+        "0": 1
+      },
+      "system_cpu_avg": "71.124",
+      "process_cpu_avg": "34.213",
+      "min_free_ram_mib": "2162.805",
+      "peak_working_set_mib": "1030.547"
+    },
+    "B2": {
+      "counts": {
+        "designation_exact": 38,
+        "designation_nfc_whitespace": 38,
+        "designation_missing": 9,
+        "designation_chars": 1050,
+        "designation_edits": 213,
+        "designation_latin_in_output": 0,
+        "name_exact": 40,
+        "name_nfc_whitespace": 40,
+        "name_missing": 9,
+        "name_chars": 362,
+        "name_edits": 62,
+        "name_latin_in_output": 1,
+        "status:Проверить": 50,
+        "pair_exact": 38,
+        "false_ready": 0
+      },
+      "elapsed_seconds": 112.322,
+      "engine_status": {
+        "Review": 49,
+        "Missing": 1
+      },
+      "candidate_count_hist": {
+        "1": 41,
+        "2": 5,
+        "4": 2,
+        "3": 1,
+        "0": 1
+      },
+      "system_cpu_avg": "72.953",
+      "process_cpu_avg": "34.995",
+      "min_free_ram_mib": "2119.703",
+      "peak_working_set_mib": "987.047"
+    },
+    "A2": {
+      "counts": {
+        "designation_exact": 43,
+        "designation_nfc_whitespace": 43,
+        "designation_missing": 6,
+        "designation_chars": 1050,
+        "designation_edits": 127,
+        "designation_latin_in_output": 0,
+        "name_exact": 41,
+        "name_nfc_whitespace": 41,
+        "name_missing": 6,
+        "name_chars": 362,
+        "name_edits": 42,
+        "name_latin_in_output": 0,
+        "status:Проверить": 50,
+        "pair_exact": 40,
+        "false_ready": 0
+      },
+      "elapsed_seconds": 115.492,
+      "engine_status": {
+        "Review": 47,
+        "Missing": 3
+      },
+      "candidate_count_hist": {
+        "1": 44,
+        "3": 1,
+        "0": 3,
+        "2": 2
+      },
+      "system_cpu_avg": "70.111",
+      "process_cpu_avg": "31.124",
+      "min_free_ram_mib": "1961.523",
+      "peak_working_set_mib": "1009.469"
+    }
+  },
+  "same_diagnostic_key": true,
+  "all_equal_CorpusId": true,
+  "all_equal_GeometryId": false,
+  "same_arm_output": {
+    "A": true,
+    "B": true
+  },
+  "strict_pairing": {
+    "designation": {
+      "gained": 0,
+      "lost": 5,
+      "identical_correct": 38,
+      "identical_incorrect": 7,
+      "paired_two_sided_sign_p": 0.0625
+    },
+    "name": {
+      "gained": 1,
+      "lost": 2,
+      "identical_correct": 39,
+      "identical_incorrect": 8,
+      "paired_two_sided_sign_p": 1.0
+    },
+    "pair": {
+      "gained": 1,
+      "lost": 3,
+      "identical_correct": 37,
+      "identical_incorrect": 9,
+      "paired_two_sided_sign_p": 0.625
+    }
+  },
+  "differences_by_case": [
+    {
+      "case": "case05",
+      "designation": "regressed",
+      "name": "changed_but_incorrect"
+    },
+    {
+      "case": "case15",
+      "designation": "regressed",
+      "name": "regressed"
+    },
+    {
+      "case": "case23",
+      "designation": "changed_but_incorrect",
+      "name": "changed_but_incorrect"
+    },
+    {
+      "case": "case25",
+      "designation": "regressed"
+    },
+    {
+      "case": "case34",
+      "name": "fixed"
+    },
+    {
+      "case": "case38",
+      "designation": "regressed",
+      "name": "regressed"
+    },
+    {
+      "case": "case50",
+      "designation": "regressed",
+      "name": "changed_but_incorrect"
+    }
+  ],
+  "ABBA": {
+    "median_sec": {
+      "A": 120.2985,
+      "B": 111.16499999999999
+    },
+    "candidate_median_change_pct": -7.5923639945635335,
+    "forward_change_sec": -15.097000000000008,
+    "reverse_change_sec": -3.1700000000000017,
+    "note": "Two runs per arm; time effects descriptive, not isolated from background load."
+  }
+}
