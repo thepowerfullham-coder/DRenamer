@@ -1,0 +1,6 @@
+{
+  "epoch": 17,
+  "head_sha256": "c764f84a20a1a4930ec94dc19053be24c366795247059ad2e8885e44d76459a1",
+  "candidate_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "criterion": "minimum validation character edit total, then max exact lines, then earliest trained epoch; test never used for selection"
+}

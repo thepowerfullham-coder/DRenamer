@@ -1,0 +1,23 @@
+{
+  "release_tag": "v1.17.0-preview.1",
+  "release_zip_sha256": "37dac229b4d89a47e27dc64c8340ae7f72b914c0c7198384ca70663f78176db5",
+  "unchanged_files": 525,
+  "changed_files": {
+    "DrawingRenamer.Core.dll": {
+      "baseline": "eac9c128174ea328ce87d88df637b24121145829f207c075c6b19c3ed1e50c11",
+      "candidate": "ccf53864e99663fb272fc6bc966373c1fc7f49df626f93211926db5d37d1a885"
+    },
+    "DrawingRenamer.Core.pdb": {
+      "baseline": "4ec7e0b40f8761896b52857dc1287098f9fffa4d3de9367f9f862f9db73e0501",
+      "candidate": "9cef4baa430c9176045c4f2e900b9dc081ae86d8c7c068053d7718cf3a5952b7"
+    },
+    "ppocr/eslav_PP-OCRv5_rec_mobile.onnx": {
+      "baseline": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+      "candidate": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42"
+    }
+  },
+  "total_files": 528,
+  "onnx_contract_sha256": "6365716352072b5147a7fe38fc8f0e728ba0e1a71846cc77f1ab4e3e964a54a4",
+  "model_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "ui": "same WinUI binary as published release"
+}

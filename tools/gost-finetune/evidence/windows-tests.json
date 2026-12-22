@@ -1,0 +1,37 @@
+{
+  "platform": "Windows x64, CPU; .NET SDK 10.0.405; Microsoft.ML.OnnxRuntime 1.24.4",
+  "source_base": "b3ebb35710574117a06d3ad65b1229c364380861",
+  "base_eslav_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "candidate_eslav_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "runs": {
+    "official_base": {
+      "total": 578,
+      "passed": 578,
+      "failed": 0,
+      "failed_test_names": []
+    },
+    "experimental_candidate": {
+      "total": 582,
+      "passed": 578,
+      "failed": 4,
+      "failed_test_names": [
+        "DrawingRenamer.Tests.RecognitionTests.OutlineTextFallsBackToEnglishOcr(languages: \"rus+eng\")",
+        "DrawingRenamer.Tests.RecognitionTests.ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-form1.pdf\")",
+        "DrawingRenamer.Tests.RecognitionTests.ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-rotated.pdf\")",
+        "DrawingRenamer.Tests.RecognitionTests.ScannerProcessesArrivalsAfterReenablingAndRespectsRemoval"
+      ]
+    },
+    "candidate_repeat_focused": {
+      "total": 5,
+      "passed": 1,
+      "failed": 4,
+      "failed_test_names": [
+        "DrawingRenamer.Tests.RecognitionTests.ScannerProcessesArrivalsAfterReenablingAndRespectsRemoval",
+        "DrawingRenamer.Tests.RecognitionTests.ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-rotated.pdf\")",
+        "DrawingRenamer.Tests.RecognitionTests.ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-form1.pdf\")",
+        "DrawingRenamer.Tests.RecognitionTests.OutlineTextFallsBackToEnglishOcr(languages: \"rus+eng\")"
+      ]
+    }
+  },
+  "notes": "Both DLLs are built from the same existing tests, plus four passing model-contract tests for the candidate. A separate controlled A-B-A held the candidate DLLs and fixture hashes constant (see independent-regression-aba.json). Source: parsed TRX counters, not a manually entered pass/fail estimate. No private data."
+}

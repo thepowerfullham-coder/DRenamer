@@ -132,8 +132,12 @@ internal sealed class PpOcrReader(string languages)
     internal static bool IsReleasedModel(string language, ReadOnlySpan<byte> bytes)
     {
         var (size, sha256) = ReleasedModel(language);
-        return sha256 is not null && bytes.Length == size &&
-            Convert.ToHexString(SHA256.HashData(bytes)) == sha256;
+        if (sha256 is null || bytes.Length != size) return false;
+        var digest = Convert.ToHexString(SHA256.HashData(bytes));
+        // The GOST candidate changes only the two FP32 CTC classifier tensors.
+        // Its serialized length, dictionary and final Softmax graph match the pinned eslav model.
+        return digest == sha256 || (language == "eslav" &&
+            digest == "AA6FF770DB03FA26F8CA45EF3A5973D9D0A1F398133AC9192365F7082FF95A42");
     }
 
     private static byte[]? ReadReleasedModel(string path, string language)

@@ -1,0 +1,179 @@
+{
+  "configuration": {
+    "seed": 646221,
+    "epochs": 24,
+    "batch": 24,
+    "lr": 0.0012,
+    "minimum_lr": 0.00012,
+    "optimizer": "Paddle Adam + global grad clip 1",
+    "loss": "Paddle warp-CTC (raw logits, reduction mean, blank=0) + KL(original||candidate)",
+    "KL": 0.025,
+    "temperature": 2.0,
+    "selection": "minimum validation character edit total, then max exact lines, then earliest trained epoch; test never used for selection",
+    "class_training": "only blank and classes occurring in eligible training labels; frozen rest",
+    "baseline_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+    "encoder_sha256": "aa71eb9f6c46b0ef41b3caaa40b21ec33e0ee16c0fe90830e09a4bedb3e37cc9",
+    "paddle": "3.2.2",
+    "numpy": "2.3.5",
+    "preprocess_sha256": "153796c72bca2c717d8fbbbd32b1708223b4ed857bea22356e7f41720fae73c1"
+  },
+  "training_images": 802,
+  "clean_training_images": 790,
+  "eligible_training_images": 768,
+  "clean_tsv_sha256": "49f4a9f164238b7032e79da3cbee8948829de467961da327e20fb7358c37897e",
+  "visual_QC_excluded_train": [
+    "image_0042.jpg",
+    "image_0045.jpg",
+    "image_0049.jpg",
+    "image_0282.jpg",
+    "image_0285.jpg",
+    "image_0289.jpg",
+    "image_0522.jpg",
+    "image_0525.jpg",
+    "image_0529.jpg",
+    "image_0762.jpg",
+    "image_0765.jpg",
+    "image_0769.jpg"
+  ],
+  "infeasible_CTC_after_QC": [
+    "image_0032.jpg",
+    "image_0034.jpg",
+    "image_0036.jpg",
+    "image_0038.jpg",
+    "image_0048.jpg",
+    "image_0272.jpg",
+    "image_0274.jpg",
+    "image_0276.jpg",
+    "image_0278.jpg",
+    "image_0288.jpg",
+    "image_0514.jpg",
+    "image_0516.jpg",
+    "image_0518.jpg",
+    "image_0528.jpg",
+    "image_0752.jpg",
+    "image_0755.jpg",
+    "image_0756.jpg",
+    "image_0758.jpg",
+    "image_0992.jpg",
+    "image_0995.jpg",
+    "image_0996.jpg",
+    "image_0998.jpg"
+  ],
+  "infeasible_CTC_before_QC": [
+    "image_0032.jpg",
+    "image_0034.jpg",
+    "image_0036.jpg",
+    "image_0038.jpg",
+    "image_0045.jpg",
+    "image_0048.jpg",
+    "image_0272.jpg",
+    "image_0274.jpg",
+    "image_0276.jpg",
+    "image_0278.jpg",
+    "image_0285.jpg",
+    "image_0288.jpg",
+    "image_0514.jpg",
+    "image_0516.jpg",
+    "image_0518.jpg",
+    "image_0525.jpg",
+    "image_0528.jpg",
+    "image_0752.jpg",
+    "image_0755.jpg",
+    "image_0756.jpg",
+    "image_0758.jpg",
+    "image_0992.jpg",
+    "image_0995.jpg",
+    "image_0996.jpg",
+    "image_0998.jpg"
+  ],
+  "active_classes": 138,
+  "head_scalars": 62799,
+  "changed_scalars": 16698,
+  "baseline_train": {
+    "n": 802,
+    "characters": 11364,
+    "edits": 1962,
+    "CER": 0.1726504751847941,
+    "exact": 524,
+    "line_accuracy": 0.6533665835411472,
+    "unique_labels": 190
+  },
+  "final_train": {
+    "n": 802,
+    "characters": 11364,
+    "edits": 1258,
+    "CER": 0.11070045758535726,
+    "exact": 732,
+    "line_accuracy": 0.912718204488778,
+    "unique_labels": 190
+  },
+  "selected": {
+    "epoch": 17,
+    "head_sha256": "c764f84a20a1a4930ec94dc19053be24c366795247059ad2e8885e44d76459a1",
+    "candidate_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+    "criterion": "minimum validation character edit total, then max exact lines, then earliest trained epoch; test never used for selection"
+  },
+  "results": {
+    "val": {
+      "baseline_onnx": {
+        "n": 102,
+        "characters": 1240,
+        "edits": 122,
+        "CER": 0.09838709677419355,
+        "exact": 70,
+        "line_accuracy": 0.6862745098039216,
+        "unique_labels": 22
+      },
+      "candidate_onnx": {
+        "n": 102,
+        "characters": 1240,
+        "edits": 87,
+        "CER": 0.07016129032258064,
+        "exact": 75,
+        "line_accuracy": 0.7352941176470589,
+        "unique_labels": 22
+      },
+      "feature_vs_onnx_text_mismatches": [
+        0,
+        0
+      ],
+      "ctc_infeasible_at_runtime_width": 3,
+      "gained_exact": 11,
+      "lost_exact": 6
+    },
+    "test": {
+      "baseline_onnx": {
+        "n": 96,
+        "characters": 1366,
+        "edits": 155,
+        "CER": 0.11346998535871157,
+        "exact": 64,
+        "line_accuracy": 0.6666666666666666,
+        "unique_labels": 22
+      },
+      "candidate_onnx": {
+        "n": 96,
+        "characters": 1366,
+        "edits": 122,
+        "CER": 0.08931185944363104,
+        "exact": 67,
+        "line_accuracy": 0.6979166666666666,
+        "unique_labels": 22
+      },
+      "feature_vs_onnx_text_mismatches": [
+        0,
+        0
+      ],
+      "ctc_infeasible_at_runtime_width": 3,
+      "gained_exact": 4,
+      "lost_exact": 1
+    }
+  },
+  "split_files_sha256": {
+    "train": "f0e6aa36b81d7a734f249bd369a6c27022655fdd46cc3a05337cc7791140abbd",
+    "val": "630ff43c48079ea8ba140c2000968463b48c730a82db35777cb0cd8d82145d7f",
+    "test": "0099d6a786f88664712aaa03158f03cafe0e28421652ecf9439715f6dba931bc"
+  },
+  "num_private_documents_read_by_training": 0,
+  "accuracy_unit": "exact raw Unicode text of one supplied line image; no Cyrillic/Latin folding"
+}

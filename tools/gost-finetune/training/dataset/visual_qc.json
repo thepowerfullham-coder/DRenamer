@@ -1,0 +1,31 @@
+{
+  "source_split": "train.tsv",
+  "reason": "Manual visual QC: three generated phrases contain missing or substituted font glyphs (tofu square/no glyph). All 12 matched rows in train; val and test unchanged. No model predictions consulted.",
+  "rows_before": 802,
+  "rows_after": 790,
+  "excluded_files": [
+    "image_0042.jpg",
+    "image_0045.jpg",
+    "image_0049.jpg",
+    "image_0282.jpg",
+    "image_0285.jpg",
+    "image_0289.jpg",
+    "image_0522.jpg",
+    "image_0525.jpg",
+    "image_0529.jpg",
+    "image_0762.jpg",
+    "image_0765.jpg",
+    "image_0769.jpg"
+  ],
+  "excluded_phrases": [
+    "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    "Специальные символы: «»—‘’“”",
+    "Тестовая строка с различными символами: !@#$%^&*()_+{}[]|;:'\",.<>/?"
+  ],
+  "source_observations": {
+    "0049": "Five outlined placeholder glyphs for em dash and smart quotes.",
+    "0042": "Visible outlined missing glyph for punctuation sequence.",
+    "0045": "Caret glyph absent/invisible; do not strip/replace."
+  },
+  "limitations": "Images synthetic GOST typeface exclusively; truth preserves mixed alphabets visually indistinguishable as glyphs (e.g. numeral 3 versus Cyrillic З)."
+}

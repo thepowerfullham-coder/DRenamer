@@ -1,0 +1,161 @@
+{
+  "model_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "model_bytes": 7911802,
+  "base_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "graph_equal_except": [
+    "linear_8.w_0",
+    "linear_8.b_0"
+  ],
+  "tensors": 297,
+  "changes": {
+    "linear_8.w_0": {
+      "changed_elements": 16560,
+      "max_abs_delta": 0.2570110559463501,
+      "dimensions": [
+        120,
+        519
+      ]
+    },
+    "linear_8.b_0": {
+      "changed_elements": 138,
+      "max_abs_delta": 0.10434535890817642,
+      "dimensions": [
+        519
+      ]
+    }
+  },
+  "classes": 519,
+  "onnxruntime": "1.24.4",
+  "inference_providers": [
+    "CPUExecutionProvider"
+  ],
+  "output_checks": [
+    {
+      "width": 320,
+      "pattern": "white",
+      "steps": 40,
+      "max_probability": 0.5454995036125183,
+      "max_sum_error": 2.56667342046768e-07
+    },
+    {
+      "width": 320,
+      "pattern": "black",
+      "steps": 40,
+      "max_probability": 0.6598740816116333,
+      "max_sum_error": 2.335215101290089e-07
+    },
+    {
+      "width": 320,
+      "pattern": "noise",
+      "steps": 40,
+      "max_probability": 0.9154453873634338,
+      "max_sum_error": 2.1452781129305265e-07
+    },
+    {
+      "width": 321,
+      "pattern": "white",
+      "steps": 40,
+      "max_probability": 0.6144274473190308,
+      "max_sum_error": 2.552145303980069e-07
+    },
+    {
+      "width": 321,
+      "pattern": "black",
+      "steps": 40,
+      "max_probability": 0.6280332207679749,
+      "max_sum_error": 1.9035718423765502e-07
+    },
+    {
+      "width": 321,
+      "pattern": "noise",
+      "steps": 40,
+      "max_probability": 0.8598418235778809,
+      "max_sum_error": 3.8651724310057034e-07
+    },
+    {
+      "width": 384,
+      "pattern": "white",
+      "steps": 48,
+      "max_probability": 0.5508762001991272,
+      "max_sum_error": 2.7437678440378477e-07
+    },
+    {
+      "width": 384,
+      "pattern": "black",
+      "steps": 48,
+      "max_probability": 0.565959632396698,
+      "max_sum_error": 1.8482491848104132e-07
+    },
+    {
+      "width": 384,
+      "pattern": "noise",
+      "steps": 48,
+      "max_probability": 0.9357253313064575,
+      "max_sum_error": 4.384621710151748e-07
+    },
+    {
+      "width": 640,
+      "pattern": "white",
+      "steps": 80,
+      "max_probability": 0.6142660975456238,
+      "max_sum_error": 3.5209522764034773e-07
+    },
+    {
+      "width": 640,
+      "pattern": "black",
+      "steps": 80,
+      "max_probability": 0.6526781320571899,
+      "max_sum_error": 3.2795959858944457e-07
+    },
+    {
+      "width": 640,
+      "pattern": "noise",
+      "steps": 80,
+      "max_probability": 0.9310683012008667,
+      "max_sum_error": 2.2444411484912052e-07
+    },
+    {
+      "width": 1279,
+      "pattern": "white",
+      "steps": 160,
+      "max_probability": 0.5917389988899231,
+      "max_sum_error": 2.37987535456341e-07
+    },
+    {
+      "width": 1279,
+      "pattern": "black",
+      "steps": 160,
+      "max_probability": 0.6321622133255005,
+      "max_sum_error": 2.4430617884263484e-07
+    },
+    {
+      "width": 1279,
+      "pattern": "noise",
+      "steps": 160,
+      "max_probability": 0.8403483033180237,
+      "max_sum_error": 2.9623683062141026e-07
+    },
+    {
+      "width": 1280,
+      "pattern": "white",
+      "steps": 160,
+      "max_probability": 0.6014658808708191,
+      "max_sum_error": 2.824728824180056e-07
+    },
+    {
+      "width": 1280,
+      "pattern": "black",
+      "steps": 160,
+      "max_probability": 0.6486251354217529,
+      "max_sum_error": 3.0903913739166455e-07
+    },
+    {
+      "width": 1280,
+      "pattern": "noise",
+      "steps": 160,
+      "max_probability": 0.8824916481971741,
+      "max_sum_error": 5.918185443931634e-07
+    }
+  ],
+  "note": "Same Softmax graph and pinned CPU provider; probes are smoke tests, not accuracy metrics."
+}

@@ -1,0 +1,112 @@
+{
+  "kind": "weight-only-controlled-reproduction",
+  "base_commit": "b3ebb35710574117a06d3ad65b1229c364380861",
+  "runner": "Windows x64, dotnet vstest DrawingRenamer.Tests.dll, same copy and fresh process for every run",
+  "invariants_sha256": {
+    "DrawingRenamer.Core.dll": "ccf53864e99663fb272fc6bc966373c1fc7f49df626f93211926db5d37d1a885",
+    "DrawingRenamer.Tests.dll": "8f46b5b5bfe5880ccb5faa9c3247d398d6a89aaee58cb522c1ac96210e542212",
+    "ppocr\\en_PP-OCRv5_rec_mobile.onnx": "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8",
+    "scan-form1.pdf": "f7789ba181e626d80118aaeeef4c81213242d622227d18bb007929c2ad461af7",
+    "scan-rotated.pdf": "ca7e80c01d4baa15302eeb001b1849dd487891da30ffd7301b43ad9cfe9f8498",
+    "outline-form1.pdf": "043f03158784aed5a3614c4a90e87d8c0064e6821d2ebf8c35cf774840dbe935"
+  },
+  "only_varied": "Byte contents of ppocr/eslav_PP-OCRv5_rec_mobile.onnx. Both hashes accepted by the same IsReleasedModel code. No test tuning, no private drawings, no changes to application installation or HOME-SERVER.",
+  "observations": "Three failing tests reflect the same last-digit loss on a synthetic stamp and its orientation/scanner variants. English-only remains correct. The mixed-language case misrecognizes Latin M (U+004D) as Cyrillic capital EM (U+041C).",
+  "runs": [
+    {
+      "order": "A",
+      "eslav_model_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "cases": [
+        {
+          "test": "ScannerProcessesArrivalsAfterReenablingAndRespectsRemoval",
+          "outcome": "passed"
+        },
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"eng\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-rotated.pdf\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-form1.pdf\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"rus+eng\")",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "order": "B",
+      "eslav_model_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+      "total": 5,
+      "passed": 1,
+      "failed": 4,
+      "cases": [
+        {
+          "test": "ScannerProcessesArrivalsAfterReenablingAndRespectsRemoval",
+          "outcome": "failed",
+          "expected": "АБВГ.123456.001",
+          "actual": "АБВГ.123456.00"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-form1.pdf\")",
+          "outcome": "failed",
+          "expected": "АБВГ.123456.001",
+          "actual": "АБВГ.123456.00"
+        },
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"rus+eng\")",
+          "outcome": "failed",
+          "expected": "Main housing",
+          "actual": "Мain housing"
+        },
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"eng\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-rotated.pdf\")",
+          "outcome": "failed",
+          "expected": "АБВГ.123456.001",
+          "actual": "АБВГ.123456.00"
+        }
+      ]
+    },
+    {
+      "order": "A2",
+      "eslav_model_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "cases": [
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"eng\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-rotated.pdf\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScannerProcessesArrivalsAfterReenablingAndRespectsRemoval",
+          "outcome": "passed"
+        },
+        {
+          "test": "OutlineTextFallsBackToEnglishOcr(languages: \"rus+eng\")",
+          "outcome": "passed"
+        },
+        {
+          "test": "ScanUsesOfflineRussianOcrAndRequiresReview(file: \"scan-form1.pdf\")",
+          "outcome": "passed"
+        }
+      ]
+    }
+  ]
+}

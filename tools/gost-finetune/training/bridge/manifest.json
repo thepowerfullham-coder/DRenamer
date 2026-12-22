@@ -1,0 +1,25 @@
+{
+  "source_commit": "b3ebb35710574117a06d3ad65b1229c364380861",
+  "graph_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "encoder_sha256": "aa71eb9f6c46b0ef41b3caaa40b21ec33e0ee16c0fe90830e09a4bedb3e37cc9",
+  "W_sha256": "dc77dd9895b31b60695d15f99ac475bf3ed65823784ede3417da1a95ec18b23c",
+  "b_sha256": "580cd4e79b802b076536c67f0e59399b4c9fb44446d1ea315da7b8d2e25920de",
+  "character_sha256": "3e95f1581557162870cacdba5af91a4c6be2890710d395b0c3c7578e7ee5e6eb",
+  "W_shape": [
+    120,
+    519
+  ],
+  "b_shape": [
+    519
+  ],
+  "input": "x",
+  "features": "p2o.pd_op.transpose.8.0",
+  "probabilities": "fetch_name_0",
+  "blank": 0,
+  "space": 518,
+  "opset": 14,
+  "ir": 10,
+  "nodes_before": 550,
+  "nodes_encoder": 546,
+  "initializers_total": 297
+}

@@ -1,0 +1,18 @@
+{
+  "seed": 646221,
+  "epochs": 24,
+  "batch": 24,
+  "lr": 0.0012,
+  "minimum_lr": 0.00012,
+  "optimizer": "Paddle Adam + global grad clip 1",
+  "loss": "Paddle warp-CTC (raw logits, reduction mean, blank=0) + KL(original||candidate)",
+  "KL": 0.025,
+  "temperature": 2.0,
+  "selection": "minimum validation character edit total, then max exact lines, then earliest trained epoch; test never used for selection",
+  "class_training": "only blank and classes occurring in eligible training labels; frozen rest",
+  "baseline_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "encoder_sha256": "aa71eb9f6c46b0ef41b3caaa40b21ec33e0ee16c0fe90830e09a4bedb3e37cc9",
+  "paddle": "3.2.2",
+  "numpy": "2.3.5",
+  "preprocess_sha256": "153796c72bca2c717d8fbbbd32b1708223b4ed857bea22356e7f41720fae73c1"
+}

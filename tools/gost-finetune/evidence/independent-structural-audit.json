@@ -1,0 +1,76 @@
+{
+  "baseline_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "candidate_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "size": 7911802,
+  "initializers": 297,
+  "nodes": 550,
+  "opset": 14,
+  "ir": 10,
+  "output_softmax_axis": 2,
+  "restored_baseline_bytes_identical": true,
+  "deltas": {
+    "linear_8.w_0": {
+      "shape": [
+        120,
+        519
+      ],
+      "dtype": "float32",
+      "changed_values": 16560,
+      "all_finite": true,
+      "min": -1.6868635416030884,
+      "max": 0.7358783483505249
+    },
+    "linear_8.b_0": {
+      "shape": [
+        519
+      ],
+      "dtype": "float32",
+      "changed_values": 138,
+      "all_finite": true,
+      "min": -0.47837403416633606,
+      "max": 0.5554533004760742
+    }
+  },
+  "stress": [
+    {
+      "w": 320,
+      "N": 5,
+      "T": 40,
+      "min": 2.9775912291363227e-10,
+      "max": 0.9503975510597229,
+      "max_error_row_sum": 5.820390516220186e-07
+    },
+    {
+      "w": 321,
+      "N": 5,
+      "T": 40,
+      "min": 1.6509755784710478e-09,
+      "max": 0.9499281048774719,
+      "max_error_row_sum": 4.792732637426411e-07
+    },
+    {
+      "w": 384,
+      "N": 5,
+      "T": 48,
+      "min": 1.2009231387111186e-09,
+      "max": 0.9798091053962708,
+      "max_error_row_sum": 4.909112831796847e-07
+    },
+    {
+      "w": 641,
+      "N": 5,
+      "T": 80,
+      "min": 1.2328386089777155e-09,
+      "max": 0.9557239413261414,
+      "max_error_row_sum": 5.646214331633814e-07
+    },
+    {
+      "w": 1280,
+      "N": 5,
+      "T": 160,
+      "min": 2.1313700804270752e-10,
+      "max": 0.9617384672164917,
+      "max_error_row_sum": 7.138271227447035e-07
+    }
+  ]
+}

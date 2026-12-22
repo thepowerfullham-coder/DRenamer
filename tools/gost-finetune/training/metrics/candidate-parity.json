@@ -1,0 +1,81 @@
+{
+  "baseline_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "evaluated_sha256": "aa6ff770db03fa26f8ca45ef3a5973d9d0a1f398133ac9192365f7082ff95a42",
+  "onnx": "1.20.1",
+  "ort": "1.24.4",
+  "paddle": "3.2.2",
+  "provider": "CPU",
+  "cases": [
+    {
+      "n": 1,
+      "width": 320,
+      "time_steps": 40,
+      "max_abs_probability_error": 4.172325134277344e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        "cYОРПУС"
+      ]
+    },
+    {
+      "n": 2,
+      "width": 320,
+      "time_steps": 40,
+      "max_abs_probability_error": 5.364418029785156e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        ".0amm2twb",
+        "cYamta0alb"
+      ]
+    },
+    {
+      "n": 1,
+      "width": 384,
+      "time_steps": 48,
+      "max_abs_probability_error": 5.364418029785156e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        "camnatlwb"
+      ]
+    },
+    {
+      "n": 1,
+      "width": 511,
+      "time_steps": 64,
+      "max_abs_probability_error": 4.172325134277344e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        "Шпонка"
+      ]
+    },
+    {
+      "n": 2,
+      "width": 641,
+      "time_steps": 80,
+      "max_abs_probability_error": 5.960464477539062e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        "Пример АБВ-9)а",
+        "ФЛЛАНЕЦ 1-О4"
+      ]
+    },
+    {
+      "n": 1,
+      "width": 1280,
+      "time_steps": 160,
+      "max_abs_probability_error": 5.960464477539062e-07,
+      "argmax_identical": true,
+      "ctc_text_identical": true,
+      "decoded": [
+        "ОТвод 45"
+      ]
+    }
+  ],
+  "frames": 552,
+  "max_abs_error": 5.960464477539062e-07,
+  "scope": "numerical equivalence of head inference on synthetic bitmaps, not recognition accuracy"
+}
