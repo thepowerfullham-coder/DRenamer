@@ -1,0 +1,17 @@
+{
+  "revision": "099292eae636fad86ae7b7c8a87771e78fd22867",
+  "source_csv_sha256": "b0b05e02850360b0ef87da9625cb0f8265833dc001f171837f18cee547703eb4",
+  "historical_ids": {
+    "train": "6710edf7743dded057b5a177225808b9a52d211c1d82887b899f2f1e7a6997e8",
+    "val": "db2f9a326ba46592c950515bf45bf0bfea23e2350665d3065b58da378806470f",
+    "test": "f5032a3dd9134fd27772816fa462cbaa999adedcbeeada9ccac7bc021ac863bc"
+  },
+  "full": 802,
+  "after_visual": 790,
+  "after_ctc": 768,
+  "after_embedded_identifier_exclusion": 767,
+  "extra_excluded_ids": [
+    "image_0768.jpg"
+  ],
+  "all_features_selection": "Only original train enters optimisation. Historic validation/test are regression sets, not fresh dev/test. No private files."
+}

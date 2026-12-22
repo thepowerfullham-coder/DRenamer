@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "new_tech_dev": 260,
+    "new_tech_test": 320,
+    "new_tech_train": 1320,
+    "old_cad_dev": 192,
+    "old_cad_test": 224,
+    "old_cad_train": 720,
+    "old_general_dev": 200,
+    "old_general_test": 240,
+    "old_general_train": 720
+  },
+  "historical_sha256_by_split": {
+    "test": "f5032a3dd9134fd27772816fa462cbaa999adedcbeeada9ccac7bc021ac863bc",
+    "train": "6710edf7743dded057b5a177225808b9a52d211c1d82887b899f2f1e7a6997e8",
+    "val": "db2f9a326ba46592c950515bf45bf0bfea23e2350665d3065b58da378806470f"
+  },
+  "intended_use": "Rebuild in another directory; TSV absolute paths and metadata with absolute paths will differ. Portable per-pool sorted (record ID, PNG SHA, verbatim label) hashes must match.",
+  "official_path_specific_manifest_sha256": "fc3c6fb585a089f2666093f2a31daf9b3b3dca26a32d80fb790d3fb1e60b5f36",
+  "portable_identity": {
+    "new_tech_dev": "38ae8622ef5d2f29e45a0263fd6f5dd4c6eee9dfecdc11d15481826464b74b95",
+    "new_tech_test": "fe904438234717299f40eed3576d648e200cab49eadfcbae3089434f7c2440d2",
+    "new_tech_train": "e82d167bb632b4c6134cb26048b8306e27ae0ae64056b023d76913628907d7a6",
+    "old_cad_dev": "2ce08d859123858180425325fae7c4db1502e19a39e43062c48bef4d931f4ba0",
+    "old_cad_test": "2b1333510c0fc32bc3c4041f763087e72d4ee82d4e217d7ce1b929768784b92e",
+    "old_cad_train": "3e5dcc082a59cc59892cce3e460ee0907a8c96f2dd7e6919c4f98f74b382d6fb",
+    "old_general_dev": "8ca8cb9da91762ff17caa5515e9a467beb7ee9c55523a76e432f88e06f4bf056",
+    "old_general_test": "110028ec2ddbb30953c0a069c3a577598eec49382f45a43f75b31653530cdb67",
+    "old_general_train": "1cf8c0ea78f2a4c9b2c35c230edb9481bd4537cde0f7c9fe3a74548d0752195c"
+  }
+}

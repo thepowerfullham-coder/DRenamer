@@ -1,0 +1,54 @@
+{
+  "sha": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "arm": "RKL",
+  "step": 48,
+  "dev_and_training_log_independently_reproduced": true,
+  "dev": {
+    "old_cad": {
+      "n": 192,
+      "characters": 3223,
+      "edits": 9,
+      "exact": 183,
+      "lost": 0,
+      "gained": 4,
+      "critical_n": 123,
+      "critical_lost": 0,
+      "baseline_exact": 179,
+      "baseline_edits": 15
+    },
+    "old_general": {
+      "n": 200,
+      "characters": 5436,
+      "edits": 43,
+      "exact": 173,
+      "lost": 0,
+      "gained": 6,
+      "critical_n": 0,
+      "critical_lost": 0,
+      "baseline_exact": 167,
+      "baseline_edits": 53
+    },
+    "new_tech": {
+      "n": 260,
+      "characters": 4249,
+      "edits": 140,
+      "exact": 156,
+      "lost": 0,
+      "gained": 10,
+      "critical_n": 0,
+      "critical_lost": 0,
+      "baseline_exact": 146,
+      "baseline_edits": 166
+    }
+  },
+  "teacher_coverage": {
+    "old_cad": {
+      "n": 720,
+      "eligible": 669
+    },
+    "old_general": {
+      "n": 720,
+      "eligible": 620
+    }
+  }
+}

@@ -1,0 +1,4 @@
+Tatoeba Sentences (CC0), RU/EN/BE/UK subset, https://tatoeba.org/en/downloads
+https://creativecommons.org/publicdomain/zero/1.0/
+Mkz-Prog GOST OCR release 099292eae636fad86ae7b7c8a87771e78fd22867; uploader declares MIT. Source https://huggingface.co/datasets/Mkz-Prog/gost-ru-technical-ocr-dataset
+No actual font from Mkz-Prog was supplied or redistributed. Synthetic generated word banks and code are project work.

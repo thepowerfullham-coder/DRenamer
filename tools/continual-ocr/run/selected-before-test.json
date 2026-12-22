@@ -1,0 +1,21 @@
+{
+  "arm": "RKL",
+  "candidate_sha256": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "candidates_passing": 2,
+  "comparison_candidate": "RKL@48",
+  "dev_history_sha256": "b3a576ed34c03f455a2a4632f9001de1480ec37473c7283cfdf6197f97fe9400",
+  "dev_key": [
+    -156,
+    140,
+    -356,
+    48,
+    3
+  ],
+  "head_npz_sha256": "419f4cf4deeef0b6ef8042951bf49243d16b55c4bbacf9b822015bc1ae9929e4",
+  "meets_all_dev_gates": true,
+  "official_dev_winner": "RKL@48",
+  "preflight_sha256": "6b794f209f743b0cbcf6c0c249a758deb3321f8c101d68c334183323eeea80bb",
+  "protocol_sha256": "d79be1db64fd11c50cb001362df5301e3197a51f63824a99e316d0f1e1d0389a",
+  "status": "frozen for independent evaluation; no blind input has been opened by this program",
+  "step": 48
+}

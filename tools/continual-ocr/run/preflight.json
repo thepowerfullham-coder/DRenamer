@@ -1,0 +1,89 @@
+{
+  "baseline_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "code_sha256": {
+    "data.py": "c14796fedc06886403b5675b5c65fe9afa5c92f5ba6150483a54276dd5fcccf4",
+    "experiment.py": "63a430e8c6da54d9178611abac38f859d55f3ffeb7b1abb8d60172b943a80513",
+    "features.py": "153796c72bca2c717d8fbbbd32b1708223b4ed857bea22356e7f41720fae73c1",
+    "model.py": "5cc1006edc24ff3a47802b50a3f4224c4a0a40bfc070d347f80016bd812246f9",
+    "model_bridge.py": "1bead9b5f1f0486c73d0179becef7b4d8c8d152088faf75264434c3d90b6935e",
+    "selection.py": "fcfaa9b5a4c24229774044c3bed5882a15151e60d880e3b9f279c7bcd7fedd35"
+  },
+  "cpu_threads": 1,
+  "dataset": {
+    "gost_train": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "9eb4e7d9b1bb8658757964e24c605c5727f4bb274544537ddefdede4e9076d29",
+      "read": 767,
+      "unique_labels": 184,
+      "used": 767
+    },
+    "new_tech_dev": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "199d3dc1c0e1dbc57c04fd04e980fc43c12b8005a70cf65652eb0284d49c46ef",
+      "read": 260,
+      "unique_labels": 260,
+      "used": 260
+    },
+    "new_tech_train": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "f1a96f82f9d59625e72c489c71da62d4541750a558a5b40219d8d47ea6e4ffb0",
+      "read": 1320,
+      "unique_labels": 1320,
+      "used": 1320
+    },
+    "old_cad_dev": {
+      "critical": 123,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "05c38d1ba46a07c38c2365dec5f22053a5fde02b04009cf20f36494c1c225e80",
+      "read": 192,
+      "unique_labels": 192,
+      "used": 192
+    },
+    "old_cad_train": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "cd0f85c8d17a5eee8230779611bd1dd44b6a4b26647e0deb5ace56191483a62a",
+      "read": 720,
+      "unique_labels": 720,
+      "used": 720
+    },
+    "old_general_dev": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "a0dc4ecc20a0a909742e45419bab6c91839481630f8e764e3834562d0a8ba9ad",
+      "read": 200,
+      "unique_labels": 200,
+      "used": 200
+    },
+    "old_general_train": {
+      "critical": 0,
+      "ctc_infeasible": 0,
+      "dropped_train": 0,
+      "ordered_content_sha256": "483f1f67dde8f4edadb0fb4109acdcd8079e61166877093478461703ed460f25",
+      "read": 720,
+      "unique_labels": 720,
+      "used": 720
+    }
+  },
+  "encoder_sha256": "aa71eb9f6c46b0ef41b3caaa40b21ec33e0ee16c0fe90830e09a4bedb3e37cc9",
+  "numpy": "2.3.5",
+  "ort": "1.24.4",
+  "paddle": "3.2.2",
+  "protocol_sha256": "d79be1db64fd11c50cb001362df5301e3197a51f63824a99e316d0f1e1d0389a",
+  "python": "3.12.16",
+  "schedule_sha256": {
+    "gost": "6bd8a2f036ef94c27faa033acc072609b62f2e2c247fac8233eeb50c15d0ff30",
+    "new_tech": "f641c447c14d6ffa178d89d81e74bbc79a22e4f40f8fa4a7533f984b1ef48d56",
+    "old_cad": "702cfdc861971fa078995aedcc7a135d719f02c0699f8b5852126a1eb6ba7bd3",
+    "old_general": "2bdbce07f97a25e64d3ed6abf43b03800d70db087a22688f77dfc660c826cbf5"
+  }
+}

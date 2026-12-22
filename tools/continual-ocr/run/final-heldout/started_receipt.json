@@ -1,0 +1,14 @@
+{
+  "hashes_verified_before_any_inference": [
+    "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+    "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+    "2223c5e915bd0daab3971bbd23edb5c9c90c4756871d4ae85508c4bf9cb74463",
+    "fc3c6fb585a089f2666093f2a31daf9b3b3dca26a32d80fb790d3fb1e60b5f36",
+    "07634e50e6a57bd2b6e3bb919fc557bc7fbe5fe0a74b402dc3c4e14fc7772720"
+  ],
+  "evaluator_sha256": "a9c31a9029cbdeba92222fc81441e464230893819cb70cd7bdf3a031f45e8d3f",
+  "selection_helpers_sha256": "fcfaa9b5a4c24229774044c3bed5882a15151e60d880e3b9f279c7bcd7fedd35",
+  "fresh_n": 784,
+  "historic_n": 96,
+  "critical_membership_matches_locked_kind_flags": 148
+}

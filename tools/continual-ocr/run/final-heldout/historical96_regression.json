@@ -1,0 +1,47 @@
+{
+  "model_A_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "model_B_sha256": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "decision_sha256": "2223c5e915bd0daab3971bbd23edb5c9c90c4756871d4ae85508c4bf9cb74463",
+  "corpus_sha256": "bbbff671bc779a998b6718bbf75e79e7df64106c83431e7a8eae650c5c11a45a",
+  "baseline": {
+    "n": 96,
+    "characters": 1366,
+    "edits": 155,
+    "cer": 0.11346998535871157,
+    "exact": 64,
+    "lost": 0,
+    "gained": 0,
+    "critical_n": 0,
+    "critical_baseline_correct": 0,
+    "critical_lost": 0
+  },
+  "candidate": {
+    "n": 96,
+    "characters": 1366,
+    "edits": 153,
+    "cer": 0.11200585651537336,
+    "exact": 65,
+    "lost": 0,
+    "gained": 1,
+    "critical_n": 0,
+    "critical_baseline_correct": 0,
+    "critical_lost": 0
+  },
+  "confidence_A": {
+    "definition": "mean over emitted nonblank/nonrepeat token probabilities; not a calibrated sequence probability or a GUI status",
+    "right_mean": 0.9605457866564393,
+    "wrong_mean": 0.8866098942235112,
+    "wrong_at_p97": 6,
+    "right_at_p97": 32
+  },
+  "confidence_B": {
+    "definition": "mean over emitted nonblank/nonrepeat token probabilities; not a calibrated sequence probability or a GUI status",
+    "right_mean": 0.9616541165571947,
+    "wrong_mean": 0.8850491200723956,
+    "wrong_at_p97": 6,
+    "right_at_p97": 34
+  },
+  "changed_text": 6,
+  "total_frames": 3919,
+  "unit": "literal CTC greedy Unicode supplied single-line crops, before app Trim / language preferences, not application field accuracy"
+}

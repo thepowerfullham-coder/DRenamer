@@ -1,0 +1,38 @@
+{
+  "new_tech": {
+    "cer": 0.03906801600376559,
+    "characters": 4249,
+    "critical_baseline_correct": 0,
+    "critical_lost": 0,
+    "critical_n": 0,
+    "edits": 166,
+    "exact": 146,
+    "gained": 0,
+    "lost": 0,
+    "n": 260
+  },
+  "old_cad": {
+    "cer": 0.004654049022649705,
+    "characters": 3223,
+    "critical_baseline_correct": 114,
+    "critical_lost": 0,
+    "critical_n": 123,
+    "edits": 15,
+    "exact": 179,
+    "gained": 0,
+    "lost": 0,
+    "n": 192
+  },
+  "old_general": {
+    "cer": 0.00974981604120677,
+    "characters": 5436,
+    "critical_baseline_correct": 0,
+    "critical_lost": 0,
+    "critical_n": 0,
+    "edits": 53,
+    "exact": 167,
+    "gained": 0,
+    "lost": 0,
+    "n": 200
+  }
+}

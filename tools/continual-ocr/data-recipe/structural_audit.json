@@ -1,0 +1,40 @@
+{
+  "all_rehashed": 4963,
+  "corpus_sha256": "fc3c6fb585a089f2666093f2a31daf9b3b3dca26a32d80fb790d3fb1e60b5f36",
+  "method": "tight grayscale crop, 128-bit dHash Hamming <=5, aspect ratio within 8%; verify normalized 66x18 ink with NCC >=.94. Threshold-limited audit, not a proof of semantic independence.",
+  "normalized_full_caption_cross_domain_and_partition_including_hf": 0,
+  "pairs": {
+    "dev_test": {
+      "dhash_aspect_candidates": 0,
+      "ncc_094_candidates": 0,
+      "peak_candidate_ncc": null,
+      "total_compared": 511168
+    },
+    "train_dev": {
+      "dhash_aspect_candidates": 0,
+      "ncc_094_candidates": 0,
+      "peak_candidate_ncc": null,
+      "total_compared": 2299604
+    },
+    "train_test": {
+      "dhash_aspect_candidates": 0,
+      "ncc_094_candidates": 0,
+      "peak_candidate_ncc": null,
+      "total_compared": 2765168
+    }
+  },
+  "per_pool": {
+    "gost:train": 767,
+    "new_tech:dev": 260,
+    "new_tech:test": 320,
+    "new_tech:train": 1320,
+    "old_cad:dev": 192,
+    "old_cad:test": 224,
+    "old_cad:train": 720,
+    "old_general:dev": 200,
+    "old_general:test": 240,
+    "old_general:train": 720
+  },
+  "raw_or_decoded_duplicates": 0,
+  "train_visual_qc": "12 train-only sampled crops across old CAD, general, technical and all 4 training fonts viewed side-by-side with exact label. Legible, letter choice appropriate to rendered shape; finite sample, not exhaustive."
+}

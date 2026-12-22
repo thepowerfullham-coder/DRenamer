@@ -1,0 +1,38 @@
+{
+  "splits": {
+    "train": {
+      "file_sha_label_sha256": "6710edf7743dded057b5a177225808b9a52d211c1d82887b899f2f1e7a6997e8"
+    },
+    "val": {
+      "file_sha_label_sha256": "db2f9a326ba46592c950515bf45bf0bfea23e2350665d3065b58da378806470f"
+    },
+    "test": {
+      "file_sha_label_sha256": "f5032a3dd9134fd27772816fa462cbaa999adedcbeeada9ccac7bc021ac863bc"
+    }
+  },
+  "csv_sha256": "b0b05e02850360b0ef87da9625cb0f8265833dc001f171837f18cee547703eb4",
+  "infeasible_CTC_after_QC": [
+    "image_0032.jpg",
+    "image_0034.jpg",
+    "image_0036.jpg",
+    "image_0038.jpg",
+    "image_0048.jpg",
+    "image_0272.jpg",
+    "image_0274.jpg",
+    "image_0276.jpg",
+    "image_0278.jpg",
+    "image_0288.jpg",
+    "image_0514.jpg",
+    "image_0516.jpg",
+    "image_0518.jpg",
+    "image_0528.jpg",
+    "image_0752.jpg",
+    "image_0755.jpg",
+    "image_0756.jpg",
+    "image_0758.jpg",
+    "image_0992.jpg",
+    "image_0995.jpg",
+    "image_0996.jpg",
+    "image_0998.jpg"
+  ]
+}

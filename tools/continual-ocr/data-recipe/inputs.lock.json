@@ -1,0 +1,114 @@
+{
+  "OFL-1.1.txt": {
+    "bytes": 4016,
+    "last_modified": null,
+    "license": "generic OFL-1.1 text; copyright/author read from each LibreCAD LFF source header",
+    "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd",
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/OFL-1.1.txt"
+  },
+  "OFL-mono.txt": {
+    "bytes": 4396,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansmono/OFL.txt"
+  },
+  "OFL-sans.txt": {
+    "bytes": 4396,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt"
+  },
+  "OFL-serif.txt": {
+    "bytes": 4396,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt"
+  },
+  "ar.lff": {
+    "bytes": 75153,
+    "last_modified": null,
+    "license": "OFL-1.1, attribution and notice in font file",
+    "sha256": "aad2ff204a26a201800076577be54c6d7a3133a7bc33fe3e12d9129bc5938ea3",
+    "url": "https://raw.githubusercontent.com/LibreCAD/LibreCAD/master/librecad/support/fonts/lc_opengost-ar.lff"
+  },
+  "bel.bz2": {
+    "bytes": 56455,
+    "last_modified": "Sat, 19 Dec 2026 06:35:39 GMT",
+    "license": "CC0-1.0; Tatoeba Sentences (CC0) only",
+    "sha256": "d817567d1104dcb6eb8e48c24d7e3a2198a255da5725089c69be9ab050fe9f06",
+    "url": "https://downloads.tatoeba.org/exports/per_language/bel/bel_sentences_CC0.tsv.bz2"
+  },
+  "br.lff": {
+    "bytes": 56871,
+    "last_modified": null,
+    "license": "OFL-1.1, attribution and notice in font file",
+    "sha256": "1f0f2d486ee3b1ea57fb7e8c5e38493a97c12e8384e8d806f8c2fad3d57533a2",
+    "url": "https://raw.githubusercontent.com/LibreCAD/LibreCAD/master/librecad/support/fonts/lc_opengost-br.lff"
+  },
+  "eng.bz2": {
+    "bytes": 1288887,
+    "last_modified": "Sat, 19 Dec 2026 06:35:39 GMT",
+    "license": "CC0-1.0; Tatoeba Sentences (CC0) only",
+    "sha256": "5f618742ccf2485934b2f56573d6b4f61bc7a6ccc6e87e0c12ddb6a47f554cfa",
+    "url": "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_CC0.tsv.bz2"
+  },
+  "gost-card.md": {
+    "bytes": 3517,
+    "last_modified": null,
+    "license": "MIT declared by uploader",
+    "sha256": "882e093e888015df75f3f341520c42809a0489e02a11186c168491bb26b7a8e1",
+    "url": "https://huggingface.co/datasets/Mkz-Prog/gost-ru-technical-ocr-dataset/resolve/099292eae636fad86ae7b7c8a87771e78fd22867/README.md"
+  },
+  "gost-labels.csv": {
+    "bytes": 41750,
+    "last_modified": null,
+    "license": "MIT declared by uploader",
+    "sha256": "b0b05e02850360b0ef87da9625cb0f8265833dc001f171837f18cee547703eb4",
+    "url": "https://huggingface.co/datasets/Mkz-Prog/gost-ru-technical-ocr-dataset/resolve/099292eae636fad86ae7b7c8a87771e78fd22867/ocr_dataset/labels.csv"
+  },
+  "gost.parquet": {
+    "bytes": 3458119,
+    "last_modified": null,
+    "license": "original JPEG bytes, MIT declared by uploader",
+    "sha256": "69f44f328bca9fb90d4e82f3b2583fed89ad213be842906660ec580c83732e32",
+    "url": "https://huggingface.co/datasets/Mkz-Prog/gost-ru-technical-ocr-dataset/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
+  },
+  "mono.ttf": {
+    "bytes": 1708408,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "2cb2adb378a8f574213e23df697050b83c54c27df465a2015552740b2769a081",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansmono/NotoSansMono%5Bwdth,wght%5D.ttf"
+  },
+  "rus.bz2": {
+    "bytes": 518547,
+    "last_modified": "Sat, 19 Dec 2026 06:35:39 GMT",
+    "license": "CC0-1.0; Tatoeba Sentences (CC0) only",
+    "sha256": "4ad09c5a2e111966483264a45a9f674bb04a652e887a5fc2c1dfe03ce2f22f56",
+    "url": "https://downloads.tatoeba.org/exports/per_language/rus/rus_sentences_CC0.tsv.bz2"
+  },
+  "sans.ttf": {
+    "bytes": 2049096,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf"
+  },
+  "serif.ttf": {
+    "bytes": 1887192,
+    "last_modified": null,
+    "license": "OFL-1.1",
+    "sha256": "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/NotoSerif%5Bwdth,wght%5D.ttf"
+  },
+  "ukr.bz2": {
+    "bytes": 7887,
+    "last_modified": "Sat, 19 Dec 2026 06:35:39 GMT",
+    "license": "CC0-1.0; Tatoeba Sentences (CC0) only",
+    "sha256": "194ae135aafe303a2350909455b909d8e31341170e9d2b7f9a6956f0a1d4e267",
+    "url": "https://downloads.tatoeba.org/exports/per_language/ukr/ukr_sentences_CC0.tsv.bz2"
+  }
+}

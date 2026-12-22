@@ -1,0 +1,261 @@
+{
+  "blocked_attempts": {},
+  "cross_split_intersection": {
+    "family": 0,
+    "glyph_sequence": 0,
+    "id": 0,
+    "normalized_sha": 0,
+    "pixel_sha": 0,
+    "skeleton_sha": 0,
+    "source_id_sha": 0,
+    "template": 0
+  },
+  "limitations": [
+    "Tatoeba groups near-identical surface strings across splits; semantic translations across languages not proven absent.",
+    "Finite stroke proxies, not original SHX; formats are invented, not company layouts.",
+    "One optical renderer per shape family; only Noto Serif is a test-only font.",
+    "No private documents/filenames/inference/errors used as training/selection source."
+  ],
+  "metadata_no_text_sha256": "07634e50e6a57bd2b6e3bb919fc557bc7fbe5fe0a74b402dc3c4e14fc7772720",
+  "paired_families": {
+    "dev": 23,
+    "test": 29,
+    "train": 119
+  },
+  "pools": {
+    "new_tech_dev": {
+      "characters": 93,
+      "count": 260,
+      "families": 74,
+      "fonts": {
+        "ar": 60,
+        "br": 80,
+        "mono": 37,
+        "sans": 83
+      },
+      "kinds": {
+        "confusable_pair": 46,
+        "designation": 92,
+        "measurement": 71,
+        "name": 51
+      },
+      "labels": 260,
+      "languages": {
+        "eng": 47,
+        "mixed": 51,
+        "rus": 162
+      },
+      "min_ink_retained": 0.994,
+      "portable_id_bytes_label_sha256": "38ae8622ef5d2f29e45a0263fd6f5dd4c6eee9dfecdc11d15481826464b74b95",
+      "templates": 12,
+      "tsv_sha256": "d1d7d356545ddc4c1f860d1b583106df302d459acf5e0c5c131d06d0f389300f"
+    },
+    "new_tech_test": {
+      "characters": 101,
+      "count": 320,
+      "families": 83,
+      "fonts": {
+        "ar": 59,
+        "br": 79,
+        "mono": 35,
+        "sans": 75,
+        "serif": 72
+      },
+      "kinds": {
+        "confusable_pair": 58,
+        "designation": 88,
+        "measurement": 98,
+        "name": 76
+      },
+      "labels": 320,
+      "languages": {
+        "eng": 57,
+        "mixed": 69,
+        "rus": 194
+      },
+      "min_ink_retained": 0.992,
+      "portable_id_bytes_label_sha256": "fe904438234717299f40eed3576d648e200cab49eadfcbae3089434f7c2440d2",
+      "templates": 12,
+      "tsv_sha256": "25aaf5f4876832fc4de3a2580b659c8e7ea9614cf4d3929cc5c340832b8853e0"
+    },
+    "new_tech_train": {
+      "characters": 96,
+      "count": 1320,
+      "families": 203,
+      "fonts": {
+        "ar": 388,
+        "br": 324,
+        "mono": 221,
+        "sans": 387
+      },
+      "kinds": {
+        "confusable_pair": 238,
+        "designation": 396,
+        "measurement": 410,
+        "name": 276
+      },
+      "labels": 1320,
+      "languages": {
+        "eng": 276,
+        "mixed": 248,
+        "rus": 796
+      },
+      "min_ink_retained": 0.987,
+      "portable_id_bytes_label_sha256": "e82d167bb632b4c6134cb26048b8306e27ae0ae64056b023d76913628907d7a6",
+      "templates": 16,
+      "tsv_sha256": "266b19b693b1a211352fb38ae49d7b2567e49882b57f66ff2ec2b0ae79afea5a"
+    },
+    "old_cad_dev": {
+      "characters": 74,
+      "count": 192,
+      "families": 49,
+      "fonts": {
+        "ar": 63,
+        "br": 77,
+        "mono": 16,
+        "sans": 36
+      },
+      "kinds": {
+        "designation": 123,
+        "name": 69
+      },
+      "labels": 192,
+      "languages": {
+        "eng": 50,
+        "rus": 142
+      },
+      "min_ink_retained": 0.994,
+      "portable_id_bytes_label_sha256": "2ce08d859123858180425325fae7c4db1502e19a39e43062c48bef4d931f4ba0",
+      "templates": 5,
+      "tsv_sha256": "eb07f6e379c73afb2035165c16202fbb535071e3d3ad01372ce948c553e9dd65"
+    },
+    "old_cad_test": {
+      "characters": 73,
+      "count": 224,
+      "families": 51,
+      "fonts": {
+        "ar": 60,
+        "br": 75,
+        "mono": 15,
+        "sans": 26,
+        "serif": 48
+      },
+      "kinds": {
+        "designation": 148,
+        "name": 76
+      },
+      "labels": 224,
+      "languages": {
+        "eng": 58,
+        "rus": 166
+      },
+      "min_ink_retained": 0.991,
+      "portable_id_bytes_label_sha256": "2b1333510c0fc32bc3c4041f763087e72d4ee82d4e217d7ce1b929768784b92e",
+      "templates": 5,
+      "tsv_sha256": "309e8dac9df8bae80e7d004b40e8841499780094588273d332b566d52ba62352"
+    },
+    "old_cad_train": {
+      "characters": 76,
+      "count": 720,
+      "families": 103,
+      "fonts": {
+        "ar": 263,
+        "br": 269,
+        "mono": 62,
+        "sans": 126
+      },
+      "kinds": {
+        "designation": 449,
+        "name": 271
+      },
+      "labels": 720,
+      "languages": {
+        "eng": 194,
+        "rus": 526
+      },
+      "min_ink_retained": 0.99,
+      "portable_id_bytes_label_sha256": "3e5dcc082a59cc59892cce3e460ee0907a8c96f2dd7e6919c4f98f74b382d6fb",
+      "templates": 7,
+      "tsv_sha256": "4a5ef9ec4aeba1391d943c7f43f8bb85fa4af3f4c198dd42d1320b5e0a714a92"
+    },
+    "old_general_dev": {
+      "characters": 115,
+      "count": 200,
+      "families": 200,
+      "fonts": {
+        "ar": 18,
+        "br": 25,
+        "mono": 54,
+        "sans": 103
+      },
+      "kinds": {
+        "general": 200
+      },
+      "labels": 200,
+      "languages": {
+        "bel": 26,
+        "eng": 68,
+        "rus": 88,
+        "ukr": 18
+      },
+      "min_ink_retained": 0.994,
+      "portable_id_bytes_label_sha256": "8ca8cb9da91762ff17caa5515e9a467beb7ee9c55523a76e432f88e06f4bf056",
+      "templates": 0,
+      "tsv_sha256": "dc46bb49ac6addee427c82d4391e93ae47a7975126164c2f4ad41adb9cfe5d3e"
+    },
+    "old_general_test": {
+      "characters": 126,
+      "count": 240,
+      "families": 240,
+      "fonts": {
+        "ar": 20,
+        "br": 18,
+        "mono": 60,
+        "sans": 86,
+        "serif": 56
+      },
+      "kinds": {
+        "general": 240
+      },
+      "labels": 240,
+      "languages": {
+        "bel": 31,
+        "eng": 82,
+        "rus": 106,
+        "ukr": 21
+      },
+      "min_ink_retained": 0.99,
+      "portable_id_bytes_label_sha256": "110028ec2ddbb30953c0a069c3a577598eec49382f45a43f75b31653530cdb67",
+      "templates": 0,
+      "tsv_sha256": "237bc2dfaf59edc2fa940c7d8da5555854c730cb8c8559a66c62d04c8a053865"
+    },
+    "old_general_train": {
+      "characters": 137,
+      "count": 720,
+      "families": 720,
+      "fonts": {
+        "ar": 77,
+        "br": 81,
+        "mono": 201,
+        "sans": 361
+      },
+      "kinds": {
+        "general": 720
+      },
+      "labels": 720,
+      "languages": {
+        "bel": 94,
+        "eng": 245,
+        "rus": 317,
+        "ukr": 64
+      },
+      "min_ink_retained": 0.986,
+      "portable_id_bytes_label_sha256": "1cf8c0ea78f2a4c9b2c35c230edb9481bd4537cde0f7c9fe3a74548d0752195c",
+      "templates": 0,
+      "tsv_sha256": "ff7ce188e670b8cc80d2d4bd6ccc342c72c3e051aeff0161e1950f1451f7b1fe"
+    }
+  },
+  "seed": "DRenamer-public-proxy-v20261223.1",
+  "sources_sha256": "88ef700844b29f1785715233990b1d9323f94967fc3570eb2442d0ce095ae553",
+  "truth": "old_cad and old_general are public proxies, not original PP-OCR/SHX production data; fresh tech is synthetic; HF only diagnostics outside original train"
+}

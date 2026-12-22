@@ -1,0 +1,71 @@
+{
+  "model_A_sha256": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "model_B_sha256": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "decision_sha256": "2223c5e915bd0daab3971bbd23edb5c9c90c4756871d4ae85508c4bf9cb74463",
+  "corpus_sha256": "c9e5077a18fbb74d376bd75c25a738d7174415d15bf730f64e57ac238d02601a",
+  "baseline": {
+    "n": 224,
+    "characters": 3871,
+    "edits": 71,
+    "cer": 0.01834151382071816,
+    "exact": 158,
+    "lost": 0,
+    "gained": 0,
+    "critical_n": 148,
+    "critical_baseline_correct": 87,
+    "critical_lost": 0,
+    "critical_slice": {
+      "n": 148,
+      "characters": 2103,
+      "edits": 66,
+      "cer": 0.03138373751783167,
+      "exact": 87,
+      "lost": 0,
+      "gained": 0,
+      "critical_n": 148,
+      "critical_baseline_correct": 87,
+      "critical_lost": 0
+    }
+  },
+  "candidate": {
+    "n": 224,
+    "characters": 3871,
+    "edits": 65,
+    "cer": 0.01679152673727719,
+    "exact": 163,
+    "lost": 2,
+    "gained": 7,
+    "critical_n": 148,
+    "critical_baseline_correct": 87,
+    "critical_lost": 2,
+    "critical_slice": {
+      "n": 148,
+      "characters": 2103,
+      "edits": 63,
+      "cer": 0.029957203994293864,
+      "exact": 89,
+      "lost": 2,
+      "gained": 4,
+      "critical_n": 148,
+      "critical_baseline_correct": 87,
+      "critical_lost": 2
+    }
+  },
+  "confidence_A": {
+    "definition": "mean over emitted nonblank/nonrepeat token probabilities; not a calibrated sequence probability or a GUI status",
+    "right_mean": 0.9756610189812093,
+    "wrong_mean": 0.9543695711728298,
+    "wrong_at_p97": 25,
+    "right_at_p97": 110
+  },
+  "confidence_B": {
+    "definition": "mean over emitted nonblank/nonrepeat token probabilities; not a calibrated sequence probability or a GUI status",
+    "right_mean": 0.9777876844435381,
+    "wrong_mean": 0.9593098642396145,
+    "wrong_at_p97": 27,
+    "right_at_p97": 117
+  },
+  "changed_text": 12,
+  "total_frames": 10745,
+  "unit": "literal CTC greedy Unicode supplied single-line crops, before app Trim / language preferences, not application field accuracy"
+}

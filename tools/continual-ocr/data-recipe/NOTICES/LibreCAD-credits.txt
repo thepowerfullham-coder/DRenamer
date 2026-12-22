@@ -1,0 +1,29 @@
+Source: https://raw.githubusercontent.com/LibreCAD/LibreCAD/master/librecad/support/fonts/lc_opengost-ar.lff
+SHA-256: aad2ff204a26a201800076577be54c6d7a3133a7bc33fe3e12d9129bc5938ea3
+# Format:            LibreCAD Font 1
+# Creator:           LibreCAD
+# Version:           1.1
+# Name:              lc_opengost-ar
+# Encoding:          UTF-8
+# LetterSpacing:     1.92857
+# WordSpacing:       3.85715
+# LineSpacingFactor: 0.94286
+# Created:           2014-10-02
+# Last modified:     2014-12-03
+# Author:            stranger573 <stranger573@mail.ru>
+# License:           SIL OPEN FONT LICENSE Version 1.1
+
+Source: https://raw.githubusercontent.com/LibreCAD/LibreCAD/master/librecad/support/fonts/lc_opengost-br.lff
+SHA-256: 1f0f2d486ee3b1ea57fb7e8c5e38493a97c12e8384e8d806f8c2fad3d57533a2
+# Format:            LibreCAD Font 1
+# Creator:           LibreCAD
+# Version:           1.1
+# Name:              lc_opengost-br
+# Encoding:          UTF-8
+# LetterSpacing:     2.7
+# WordSpacing:       5.4
+# LineSpacingFactor: 1.02
+# Created:           2014-10-02
+# Last modified:     2014-12-03
+# Author:            stranger573 <stranger573@mail.ru>
+# License:           SIL OPEN FONT LICENSE Version 1.1

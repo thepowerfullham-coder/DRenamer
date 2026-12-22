@@ -1,0 +1,149 @@
+{
+  "all_gates_met": false,
+  "base": "6fd784e3f57ca6876795a2f3b20d04da41ffbf72b8aaed18ddb8e3e24ea7d5c1",
+  "diagnostic_bar_predeclared_not_selection": {
+    "both_old_exact_at_least_A": true,
+    "combined_old_edits_at_most_A": true,
+    "critical_old_zero_lost": false,
+    "new_tech_edits_at_most_A": true,
+    "new_tech_exact_strictly_greater": true
+  },
+  "fresh_results_with_historical_separate": {
+    "historical96_regression": {
+      "baseline": {
+        "cer": 0.11346998535871157,
+        "characters": 1366,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 155,
+        "exact": 64,
+        "gained": 0,
+        "lost": 0,
+        "n": 96
+      },
+      "candidate": {
+        "cer": 0.11200585651537336,
+        "characters": 1366,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 153,
+        "exact": 65,
+        "gained": 1,
+        "lost": 0,
+        "n": 96
+      },
+      "changed_text": 6
+    },
+    "new_tech": {
+      "baseline": {
+        "cer": 0.045919315857966166,
+        "characters": 5379,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 247,
+        "exact": 187,
+        "gained": 0,
+        "lost": 0,
+        "n": 320
+      },
+      "candidate": {
+        "cer": 0.04182933630786392,
+        "characters": 5379,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 225,
+        "exact": 197,
+        "gained": 13,
+        "lost": 3,
+        "n": 320
+      },
+      "changed_text": 39
+    },
+    "old_cad": {
+      "baseline": {
+        "cer": 0.01834151382071816,
+        "characters": 3871,
+        "critical_baseline_correct": 87,
+        "critical_lost": 0,
+        "critical_n": 148,
+        "critical_slice": {
+          "cer": 0.03138373751783167,
+          "characters": 2103,
+          "critical_baseline_correct": 87,
+          "critical_lost": 0,
+          "critical_n": 148,
+          "edits": 66,
+          "exact": 87,
+          "gained": 0,
+          "lost": 0,
+          "n": 148
+        },
+        "edits": 71,
+        "exact": 158,
+        "gained": 0,
+        "lost": 0,
+        "n": 224
+      },
+      "candidate": {
+        "cer": 0.01679152673727719,
+        "characters": 3871,
+        "critical_baseline_correct": 87,
+        "critical_lost": 2,
+        "critical_n": 148,
+        "critical_slice": {
+          "cer": 0.029957203994293864,
+          "characters": 2103,
+          "critical_baseline_correct": 87,
+          "critical_lost": 2,
+          "critical_n": 148,
+          "edits": 63,
+          "exact": 89,
+          "gained": 4,
+          "lost": 2,
+          "n": 148
+        },
+        "edits": 65,
+        "exact": 163,
+        "gained": 7,
+        "lost": 2,
+        "n": 224
+      },
+      "changed_text": 12
+    },
+    "old_general": {
+      "baseline": {
+        "cer": 0.01078582434514638,
+        "characters": 6490,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 70,
+        "exact": 201,
+        "gained": 0,
+        "lost": 0,
+        "n": 240
+      },
+      "candidate": {
+        "cer": 0.00909090909090909,
+        "characters": 6490,
+        "critical_baseline_correct": 0,
+        "critical_lost": 0,
+        "critical_n": 0,
+        "edits": 59,
+        "exact": 209,
+        "gained": 8,
+        "lost": 0,
+        "n": 240
+      },
+      "changed_text": 11
+    }
+  },
+  "frozen_data": "fc3c6fb585a089f2666093f2a31daf9b3b3dca26a32d80fb790d3fb1e60b5f36",
+  "scope": "Single comparison after SHA lock, raw exact Unicode on individual line crops and edit distance; only signature-preserving flags. Not Windows GUI or production archive.",
+  "selected_candidate": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "selection_decision": "2223c5e915bd0daab3971bbd23edb5c9c90c4756871d4ae85508c4bf9cb74463"
+}

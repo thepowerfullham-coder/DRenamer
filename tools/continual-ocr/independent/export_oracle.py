@@ -61,9 +61,22 @@ def audit(base,cand,expect_changed=False):
     if expect_changed: assert all(h['changed']>0 for h in head.values())
     return {'baseline_sha256':EXPECTED,'candidate_sha256':hashlib.sha256(cand).hexdigest(),'bytes':len(cand),'initializers':len(ai),'nodes':len(op0),'alphabet_size':519,'restore_head_byte_identical':True,'unchanged_nonhead_tensors':len(ai)-2,'alphabet_sha256':hashlib.sha256(m0['character']).hexdigest(),'head':head,'L2_distance':float(np.linalg.norm(np.concatenate(deltas)))}
 if __name__=='__main__':
-    q=argparse.ArgumentParser();q.add_argument('baseline');q.add_argument('candidate',nargs='?');q.add_argument('--require-changed',action='store_true');q.add_argument('--selftest',action='store_true');a=q.parse_args()
+    q=argparse.ArgumentParser();q.add_argument('baseline');q.add_argument('candidate',nargs='?');q.add_argument('--require-changed',action='store_true');q.add_argument('--selected-head',type=Path);q.add_argument('--decision',type=Path);q.add_argument('--selftest',action='store_true');a=q.parse_args()
     base=Path(a.baseline).read_bytes();cand=Path(a.candidate).read_bytes() if a.candidate else base
     rep=audit(base,cand,a.require_changed)
+    if a.selected_head:
+        cuts=graph_info(cand)[0]
+        with np.load(a.selected_head,allow_pickle=False) as hh:
+            assert set(hh.files)=={'W','b'}
+            for (filekey,nm,sh) in [('W',W,(120,519)),('b',B,(519,))]:
+                arr=hh[filekey];off,end=cuts[nm]
+                assert arr.dtype==np.dtype('<f4') and arr.shape==sh and arr.tobytes(order='C')==cand[off:end]
+        rep['matches_selected_npz_bytes']=True;rep['selected_npz_sha256']=hashlib.sha256(a.selected_head.read_bytes()).hexdigest()
+    if a.decision:
+        d=json.loads(a.decision.read_text())
+        assert d['candidate_sha256']==rep['candidate_sha256']
+        if a.selected_head:assert d['head_npz_sha256']==rep['selected_npz_sha256']
+        rep['decision_sha256']=hashlib.sha256(a.decision.read_bytes()).hexdigest()
     if a.selftest:
         cut=graph_info(base)[0]; mutated=bytearray(base)
         for k in (W,B):mutated[cut[k][0]]^=1
