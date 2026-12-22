@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "base_commit": "b3ebb35710574117a06d3ad65b1229c364380861",
+  "seed": 19471, "steps": 96, "checkpoints": [0,24,48,96],
+  "arms": ["N","R","RK","RKL"],
+  "new_train_batch": {"new_tech":11,"gost":1}, "old_train_batch":{"old_cad":6,"old_general":6},
+  "optimizer":"Adam", "lr":0.0001,"beta1":0.9,"beta2":0.999,"epsilon":1e-8,"clip_norm":1,
+  "temperature":2,"kd_coefficient":1,"l2sp_coefficient":0.1,
+  "locked_groups":["new_tech_dev","old_cad_dev","old_general_dev","old_cad_designations_dev"],
+  "criterion":"Old critical baseline-correct→wrong = 0; exact count >= baseline in old_cad AND old_general; total old edits <= baseline; fresh new_tech exact strictly improves and edits <= baseline. Tie: max new exact, min new edits, max old exact, earliest then simplest N<R<RK<RKL. Otherwise epoch 0 official winner.",
+  "shadow_if_no_promotion":"Nonzero checkpoint minimizing lexicographically: critical flips, number of old groups losing exact, sum of positive per-group exact deficits, max(0, total old edits minus baseline), -new exact, new edits, step, ordinal.",
+  "kd_eligible":"Only old TRAIN lines with baseline greedy literal transcript == supervised label. Full 519 classes (including blank), mask extra batch padding only. Within-row average over T, then average eligible rows; none yields differentiable zero. All old rows still receive CTC.",
+  "ctc":"Raw logits; Paddle warp-CTC blank=0, unreduced per example divided by target length, then arithmetic mean per domain. R/RK/RKL add old mean to unchanged new mean. No other trainable tensors or weight decay.",
+  "l2sp":"0.5*sum((W-W0)^2)+0.5*sum((b-b0)^2), only RKL.",
+  "sampling":"Independent seeded no-replacement permutation streams per stratum, refill as needed; shared draw sequence across arms. SHA-256 manifest and feature identity saved before first gradient. No held-out 50/96 or independent final test used in training or selection."
+}

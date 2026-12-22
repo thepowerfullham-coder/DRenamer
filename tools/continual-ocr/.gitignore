@@ -1,0 +1,8 @@
+work/
+cache/
+dataset/
+*.png
+*.jpg
+*.pdf
+*.tsv
+*.trx
