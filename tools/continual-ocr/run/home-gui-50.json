@@ -1,0 +1,54 @@
+{
+  "status": "PARTIAL: desktop window transport closed before B1 analysis start. Real candidate accuracy and timing on 50 PDFs are not yet measured. This is not a candidate result.",
+  "cases": 50,
+  "pages": 60,
+  "device": "HOME-SERVER",
+  "entry_point": "real DRenamer Windows UI",
+  "engine": "ppocr/eslav",
+  "cpu_workers": 8,
+  "original_baseline_A0": {
+    "wall_seconds": [
+      111.718,
+      114.584
+    ],
+    "median_seconds": 113.151
+  },
+  "same_core_original_model_Aeq": {
+    "wall_seconds": [
+      122.761
+    ]
+  },
+  "all_completed_controls": {
+    "designation_correct": 43,
+    "name_correct": 41,
+    "both_correct": 40,
+    "both_blank": 6,
+    "designation_character_edits": 127,
+    "designation_reference_characters": 1050,
+    "name_character_edits": 42,
+    "name_reference_characters": 362,
+    "engine_review": 47,
+    "engine_missing": 3,
+    "UI_check_rows": 50,
+    "historical_control_signatures_matching": 300,
+    "historical_control_signatures_compared": 300
+  },
+  "historical_baseline_separate": {
+    "published_median_seconds": 120.2985,
+    "designation_correct": 43,
+    "name_correct": 41,
+    "both_correct": 40,
+    "both_blank": 6
+  },
+  "candidate_B_4d63ced6": {
+    "analysis_started": false,
+    "completed_cases": 0,
+    "measured_wall_seconds": null,
+    "designation_correct": null,
+    "name_correct": null,
+    "both_correct": null
+  },
+  "no_cli_substitution": true,
+  "holdout_critical_gate_failed": true,
+  "source_private_files_published": false
+}

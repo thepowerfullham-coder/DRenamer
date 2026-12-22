@@ -1,0 +1,58 @@
+{
+  "scope": "isolated Windows build/test and package parity; no user PDFs or per-case records distributed",
+  "base_commit": "b3ebb35710574117a06d3ad65b1229c364380861",
+  "cpu_platform": "Windows x64 OS build 10.0.26300, SDK 10.0.404, Microsoft.NETCore.App 10.0.15, ORT 1.24.4 CPU",
+  "tests": [
+    {
+      "artifact": "official A0",
+      "passed": 578,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0,
+      "aborted": 0,
+      "timeout": 0
+    },
+    {
+      "artifact": "research Core with original eslav Aeq",
+      "passed": 578,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0,
+      "aborted": 0,
+      "timeout": 0
+    },
+    {
+      "artifact": "research Core with frozen RKL48 B",
+      "passed": 578,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0,
+      "aborted": 0,
+      "timeout": 0
+    }
+  ],
+  "same_test_names_sha256": "316cd1e7a03618cb122b5b6b273b0738b4cfae6df5ebed034360fe9858393eda",
+  "test_names_hash_canonicalization": "UTF-8 sorted JSON, compact serialization",
+  "built_regression_pdf_fixtures": 17,
+  "previous_GOST_four_regression_cases_all_passed": true,
+  "compiled_hash_allowlist_guards": {
+    "official_passed": 10,
+    "official_total": 10,
+    "research_passed": 10,
+    "research_total": 10
+  },
+  "model_B_sha256": "4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606",
+  "research_core_source_lf_sha256": "765b60f184a643fb7da967a9358066a3c68ed4f53938fa25280c3f4540e95ba1",
+  "official_core_sha256": "eac9c128174ea328ce87d88df637b24121145829f207c075c6b19c3ed1e50c11",
+  "research_core_sha256": "3d4b24d6571a0caf0908104a6d7d25b0c3c604ccc59c094b31cb06a9e5373b6a",
+  "research_pdb_sha256": "82fead28eca041afe26a52bbc82eb9ca1d82e02987ba07bf29ea65517608e88c",
+  "release_zip_sha256": "37dac229b4d89a47e27dc64c8340ae7f72b914c0c7198384ca70663f78176db5",
+  "package_file_count": 528,
+  "A0_equal_official": 528,
+  "Aeq_equal_official": 526,
+  "B_equal_official": 525,
+  "Aeq_equal_B": 527,
+  "Aeq_B_only_difference": "eslav ONNX",
+  "ui_exe_sha256": "7614d4c5811321c7fbf3a76c3a4c7d4672af30097d92ccadf825af1e89976afb",
+  "ort_dll_sha256": "b95efb2113b603bbbf3f191061c5516a871ed546893c820e4f3b7b6c358dbf2a"
+}

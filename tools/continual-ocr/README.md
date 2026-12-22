@@ -2,6 +2,8 @@
 
 Research branch only, based on `b3ebb35710574117a06d3ad65b1229c364380861`. The application still ships the original 1.17.0 SHX model by default. This is not a release. The earlier GOST candidate was rejected; this experiment does **not** load or continue its weights.
 
+[Русский отчёт: 1.17.0 и RKL@48 на тех же 50 PDF, свежие строки и статус фактического запуска](RESULTS-RU.md). The native A/B app comparison is pending: baseline A0 and Aeq controls are complete, but B1 did not begin analysis before the graphical session closed. Native regression tests (578/578 each on A0/Aeq/B) passed independently. Do not infer the real-PDF accuracy, speed, or timing delta of B from controls or head-only results.
+
 ## Final decision: do not promote
 
 The single frozen contender improves overall isolated-line accuracy on the fresh blind proxy (546→569 of 784), but loses **two of 87 previously correct critical old designations**. Four others are recovered, so net 87→89 of 148 critical lines. Positive net is **not** a pass. The original 1.17.0 model remains the supported default. There was no second training/selection attempt after seeing blind or GUI results.
@@ -13,6 +15,7 @@ Fresh blind old CAD exact 158→163/224 (+7/−2), old general 201→209/240 (+8
 * Selected **RKL@48** (2 of 12 trained checkpoints met all predeclared development gates); reconstructed ONNX SHA-256 `4d63ced6df8ee7e1ec1a50ec04706755c1a4f88d7c67a44f9ca86edf52db2606`.
 * `weights/RKL-48.npz` contains only the two learned FP32 arrays, SHA-256 `419f4cf4deeef0b6ef8042951bf49243d16b55c4bbacf9b822015bc1ae9929e4`. The original ONNX at `src/DrawingRenamer.Core/Assets/ppocr` is deliberately unchanged. No hidden deployment or automatic fallback.
 * Development new tech 146→156 correct /260 (edits 166→140); old CAD 179→183 /192 (15→9 edits); old general 167→173 /200 (53→43 edits). On all three development strata there were no previously correct lines lost by the selected checkpoint, including the 114/123 initially correct critical designations. These are selection scores, **not** application or blind results. Rehearsal labels covered 720 CAD + 720 general old-proxy rows; the frozen teacher was already exact on 669/720 and 620/720 respectively (these rows qualify for KD).
+* 3,527 is the eligible training **pool**, not how many the selected checkpoint saw. Its 48 steps sampled 528 distinct fresh technical, 48 GOST, 288 old CAD and 288 old general rows (1,152 total, no repeats within a stratum). Of the 576 old exposures, 508 were teacher-correct and received KD; all 576 received supervised CTC. All four runs reached the fixed budget of 96; only the locked dev rule chose step 48.
 * Independent raw-byte proof: 295/297 initializers untouched, only W/b move; every other serialized byte is unmodified. Identical argmax on 584 independent synthetic encoder-to-full-graph frames. `independent/METHODS.md` documents mathematical/numerical checks.
 * Model licensing/notice: modified non-official DRenamer SHX classifier, based on the bundled [Paddle/RapidOCR Apache-2.0 model notice](../../docs/licenses/ppocr.txt); this experiment modifies W,b only. Data and font provenance are separately recorded in `data-recipe/RECIPE.md` and `data-recipe/NOTICES/`. No input dataset, original font files, benchmark PDF or private label is distributed here.
 
@@ -20,7 +23,7 @@ Fresh blind old CAD exact 158→163/224 (+7/−2), old general 201→209/240 (+8
 
 `protocol.json` defines N (new supervised CTC), R (+supervised replay), RK (+KL distillation from the frozen source on teacher-correct replay), RKL (+L2-SP to the original head). Four matched schedules, 96 updates per arm, seed 19471. Exact domain sizes per step are 11 new engineering + 1 previously cleaned GOST, plus 6 CAD proxy + 6 general rows in replay arms. Only the original 120×519 classifier matrix and 519 biases can move. Blank ID 0, space 518; preprocessing, encoder parameters/buffers, dictionary and English recognizer do not change. The original model is eligible to win.
 
-Selection uses only three fresh development strata. Literal Unicode is used before the app's `Trim`, Cyrillic preferences or designation parser. No gain in the new domain can offset loss of a baseline-correct critical designation on old development data. If a trained checkpoint does not meet every gate, A0 is the official dev winner and exactly one predeclared diagnostic challenger may be evaluated; it must not be released as a proven improvement. No second choice after independent holdout or application evaluation.
+Selection uses only three fresh development strata. Literal Unicode is used before the app's `Trim`, Cyrillic preferences or designation parser. No gain in the new domain can offset loss of a baseline-correct critical designation on old development data. If **no** trained checkpoint meets every development gate, A0 is the official dev winner and exactly one predeclared diagnostic challenger may be evaluated; it must not be released as a proven improvement. No second choice after independent holdout or application evaluation.
 
 ## Reproduction (Python 3.12; CPU)
 
