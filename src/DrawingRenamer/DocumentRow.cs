@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DrawingRenamer;
 
+internal enum CandidateCopyField { Both, Designation, Name }
+
 public sealed partial class DocumentRow : ObservableObject
 {
     public DocumentRow(string path) => Source = path;
@@ -92,7 +94,40 @@ public sealed partial class DocumentRow : ObservableObject
     public RecognitionResult? Result { get; private set; }
     public string? SourceHash { get; private set; }
     public Candidate? SelectedCandidate { get; private set; }
+    internal bool NeedsStampReview { get; private set; }
+    [ObservableProperty] public partial bool CanInsertStampSuggestion { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDesignationAlternative), nameof(DesignationAlternativeNote))]
+    public partial string? CopyableDesignationAlternative { get; private set; }
+    public bool HasDesignationAlternative => CopyableDesignationAlternative is not null;
+    public string DesignationAlternativeNote => HasDesignationAlternative && Result?.FittedAlternative is { } alt
+        ? $"Страница {alt.Page}: при другой обрезке обозначения OCR прочитал «{alt.Designation}», «{alt.Name}». Наименование совпадает. Сверьте с чертежом; рабочие графы не изменены."
+        : "";
     public IReadOnlyList<Candidate> Candidates => Result?.Candidates ?? [];
+    public bool HasCandidateCopyMenu => Result is { SourceHash: not null, Status: RecognitionStatus.Review } result &&
+        SourceHash == result.SourceHash && CopyVariants(result).Take(2).Count() == 2;
+
+    internal static IEnumerable<Candidate> CopyVariants(RecognitionResult result) =>
+        result.Candidates.Where(CanCopyPair).DistinctBy(c => (c.Designation, c.Name));
+
+    internal static bool CanCopyPair(Candidate c) => SafeLine(c.Designation) && SafeLine(c.Name);
+    private static bool SafeLine(string value) => !string.IsNullOrWhiteSpace(value) && !value.Any(ch =>
+        char.IsControl(ch) || char.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.Format);
+
+    internal string? GetCandidateCopyText(RecognitionResult snapshot, Candidate candidate, CandidateCopyField field)
+    {
+        if (!ReferenceEquals(snapshot, Result) || !HasCandidateCopyMenu || !CanCopyPair(candidate) ||
+            !snapshot.Candidates.Any(c => ReferenceEquals(c, candidate))) return null;
+        return field switch { CandidateCopyField.Designation => candidate.Designation, CandidateCopyField.Name => candidate.Name,
+            CandidateCopyField.Both => candidate.Designation + Environment.NewLine + candidate.Name, _ => null };
+    }
+
+    internal static string CandidateCopyEvidence(Candidate c)
+    {
+        static string Confidence(double? p) => p is >= 0 and <= 1.000001 ? $"OCR {Math.Min(1, p.Value):P0}" : "без оценки OCR";
+        return $"Обозначение: {Confidence(c.OcrDesignationReading?.Confidence)}. Наименование: {Confidence(c.NameOcrConfidence)}. " +
+            "Оценка относится к прочитанным знакам, а не к правильности варианта.";
+    }
     public Dictionary<int, int> PageRotations { get; } = [];
     internal Dictionary<int, PageAlignment> PageAlignments { get; } = [];
     internal Dictionary<int, PageCrop> PendingPageCrops { get; } = [];
@@ -164,9 +199,16 @@ public sealed partial class DocumentRow : ObservableObject
         AnalyzedPageCount = result.PageCount;
         SetAvailableAlignments(result.PageAlignments);
         SelectedCandidate = null;
+        NeedsStampReview = false;
         Designation = "";
         DocumentName = "";
         if (result.Candidates.Count == 1) Use(result.Candidates[0]);
+        CanInsertStampSuggestion = result is { Status: RecognitionStatus.Review, PageCount: > 1, Candidates.Count: > 1,
+            SourceHash: not null, SuggestedStamp: { } proposed } && result.Candidates.Contains(proposed);
+        CopyableDesignationAlternative = result is { Status: RecognitionStatus.Review, PageCount: 1, SourceHash: not null,
+            Candidates: [var main], FittedAlternative: { } alt } && main.Page == alt.Page && main.Turn == alt.Turn &&
+            main.Designation == alt.Incumbent && main.Name == alt.Name && alt.Designation != main.Designation
+            ? alt.Designation : null;
         var error = result.Candidates.Count == 1 ? NameError : null;
         Confirmed = SourceHash is not null && result.Status == RecognitionStatus.Ready && result.Candidates.Count == 1 && error is null;
         if (result.Candidates is [{ Regions.Name.IsValid: false }])
@@ -182,21 +224,53 @@ public sealed partial class DocumentRow : ObservableObject
             RecognitionStatus.Missing => "Не распознано",
             _ => "Проверить"
         };
+        Diagnostic = WithReviewNote(Diagnostic);
         OnPropertyChanged(nameof(Candidates));
+        OnPropertyChanged(nameof(HasCandidateCopyMenu));
+    }
+
+    internal string WithReviewNote(string message)
+    {
+        if (Result?.SuggestedStamp is { } stamp)
+        {
+            if (NeedsStampReview) return $"{message} Вставлены графы со страницы {stamp.Page}. Сверьте их и подтвердите эту строку отдельно.";
+            if (CanInsertStampSuggestion)
+                return $"{message} Вариант OCR для ручной проверки, страница {stamp.Page}: «{stamp.Designation}», «{stamp.NameWithoutDocumentType}». Другие варианты не исключены.";
+        }
+        if (SelectedCandidate is null && Designation.Length == 0 && DocumentName.Length == 0 &&
+            Result is { SourceHash: not null, Status: RecognitionStatus.Missing, FieldHint: { } hint })
+            return $"{message} Подсказка OCR для ручной проверки, страница {hint.Page}, {(hint.IsDesignation ? "обозначение" : "наименование")}: «{hint.Text}».";
+        return message;
+    }
+
+    internal bool InsertStampSuggestion()
+    {
+        if (!CanInsertStampSuggestion || Result?.SuggestedStamp is not { } stamp || SourceHash != Result.SourceHash ||
+            SelectedCandidate is not null || Designation.Length != 0 || DocumentName.Length != 0) return false;
+        // The operator requested text only; Use() would also rotate a page and discard its pending crop.
+        Designation = stamp.Designation;
+        DocumentName = stamp.NameWithoutDocumentType ?? "";
+        NeedsStampReview = true;
+        Diagnostic = WithReviewNote(Result.Diagnostic);
+        OnPropertyChanged(nameof(HasDocumentName));
+        return true;
     }
 
     public void Use(Candidate candidate)
     {
+        CopyableDesignationAlternative = null;
+        CanInsertStampSuggestion = false;
         if (candidate.Turn != PageRotations.GetValueOrDefault(candidate.Page))
             PendingPageCrops.Remove(candidate.Page);
         if (candidate.SheetNumber is { } number) SheetNumberText = number.ToString();
         SelectedCandidate = candidate;
+        NeedsStampReview = false;
         if (candidate.Turn == 0) PageRotations.Remove(candidate.Page);
         else PageRotations[candidate.Page] = candidate.Turn;
         Designation = candidate.Designation;
         DocumentName = candidate.NameWithoutDocumentType ?? "";
         Edited();
-        var source = candidate.OcrConfidence is { } confidence ? $"Лист {candidate.Page} · OCR {confidence:P0}." : $"Лист {candidate.Page} ·";
+        var source = (candidate.FieldConfidence ?? candidate.OcrConfidence) is { } confidence ? $"Лист {candidate.Page} · OCR {confidence:P0}." : $"Лист {candidate.Page} ·";
         var guidance = string.IsNullOrWhiteSpace(DocumentName)
             ? "Для имени файла используется обозначение."
             : "Проверьте обе графы.";
@@ -214,14 +288,17 @@ public sealed partial class DocumentRow : ObservableObject
         IReadOnlyDictionary<int, PageAlignment>? alignments, string hash)
     {
         SourceHash = hash;
+        CopyableDesignationAlternative = null;
+        CanInsertStampSuggestion = false;
         if (rotations is not null) PageRotations.Clear();
         if (alignments is not null) PageAlignments.Clear();
         PendingPageCrops.Clear();
         SetAvailableAlignments(null);
-        if (Result is { } result) Result = result with { SourceHash = hash, PageAlignments = null,
+        if (Result is { } result) Result = result with { SourceHash = hash, PageAlignments = null, SuggestedStamp = null, FieldHint = null, FittedAlternative = null,
             Candidates = result.Candidates.Where(candidate => alignments?.ContainsKey(candidate.Page) != true).Select(Rotate).ToArray() };
         if (SelectedCandidate is { } selected)
             SelectedCandidate = alignments?.ContainsKey(selected.Page) == true ? null : Rotate(selected);
+        OnPropertyChanged(nameof(HasCandidateCopyMenu));
 
         Candidate Rotate(Candidate candidate)
         {
@@ -265,8 +342,13 @@ public sealed partial class DocumentRow : ObservableObject
             ? namedSheet?.NameForRename ?? NameForRename : NameForRename;
         RenameService.FileName(Designation, name, Separator, out var error, RequireName);
         Confirmed = error is null;
+        if (Confirmed)
+        {
+            CopyableDesignationAlternative = null;
+            NeedsStampReview = false;
+        }
         Status = Confirmed ? "Подтверждено" : "Проверить";
-        Diagnostic = error ?? "Значения проверены.";
+        Diagnostic = WithReviewNote(error ?? "Значения проверены.");
         if (Confirmed && PendingPageCrops.Count > 0)
         {
             foreach (var (page, crop) in PendingPageCrops)
@@ -303,6 +385,8 @@ public sealed partial class DocumentRow : ObservableObject
 
     private void Edited()
     {
+        CopyableDesignationAlternative = null;
+        CanInsertStampSuggestion = false;
         Confirmed = false;
         var name = RenameService.FileName(Designation, NameForRename, Separator, out var error, RequireName);
         NewName = name ?? "";

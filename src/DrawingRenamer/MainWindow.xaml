@@ -474,6 +474,9 @@
                     <StackPanel x:Name="Editor" Spacing="7" Visibility="Collapsed" LostFocus="EditorLostFocus">
                         <ComboBox x:Name="CandidatePicker" Header="Варианты распознавания" Visibility="Collapsed"
                                   HorizontalAlignment="Stretch" SelectionChanged="CandidateChanged"/>
+                        <Button x:Name="CandidateCopyButton" Content="Копировать графы из варианта…" Click="ShowCandidateCopyMenu" HorizontalAlignment="Left"
+                                Visibility="Collapsed"
+                                ToolTipService.ToolTip="Сравнить варианты и скопировать текст, не выбирая поворот или обрезку листа."/>
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBox Header="Обозначение" Text="{Binding Designation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanging="NormalizeFieldDashes" LostFocus="MergeFieldsChanged"/>
@@ -487,6 +490,14 @@
                                  LostFocus="MergeFieldsChanged" Visibility="Collapsed"/>
                         <TextBlock Text="{Binding Diagnostic, Mode=OneWay}" TextWrapping="Wrap"
                                    AutomationProperties.LiveSetting="Polite"/>
+                        <StackPanel x:Name="FittedAlternativePanel" Spacing="4" Visibility="Collapsed">
+                            <TextBlock Text="{Binding DesignationAlternativeNote, Mode=OneWay}" TextWrapping="Wrap"/>
+                            <Button Content="Скопировать альтернативное обозначение" Click="CopyDesignationAlternative"
+                                    HorizontalAlignment="Left" ToolTipService.ToolTip="Только копирует текст. Обозначение, группа и обрезка не меняются."/>
+                        </StackPanel>
+                        <Button x:Name="InsertStampSuggestionButton" Content="Вставить предложенные графы" Click="InsertStampSuggestion" HorizontalAlignment="Left"
+                                Visibility="Collapsed"
+                                ToolTipService.ToolTip="Только текст, без изменения поворота и обрезки. После сверки подтвердите эту строку отдельно."/>
                         <Button x:Name="ConfirmValuesButton" HorizontalAlignment="Right" Content="Подтвердить значения" Click="ConfirmValues"/>
                     </StackPanel>
                     </StackPanel>

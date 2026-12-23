@@ -944,7 +944,7 @@ public sealed partial class MainViewModel : ObservableObject
                         }
                         row.Confirmed = false;
                         row.Status = "Проверить";
-                        row.Diagnostic = preparation.Message;
+                        row.Diagnostic = row.WithReviewNote(preparation.Message);
                         row.RefreshSavedPreview();
                     }
                     row.MergeEligible = row.AnalyzedPageCount == 1;
@@ -1156,7 +1156,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 var row = batch[i];
                 Message = $"Подтверждение {i + 1} из {batch.Length} · {row.OriginalName}";
-                if (await ConfirmRowAsync(row)) confirmed++;
+                if (!row.CanInsertStampSuggestion && !row.NeedsStampReview && await ConfirmRowAsync(row)) confirmed++;
                 Progress = 100d * (i + 1) / batch.Length;
             }
             Message = $"Подтверждено: {confirmed} из {batch.Length}. Требуют проверки: {batch.Length - confirmed}.";

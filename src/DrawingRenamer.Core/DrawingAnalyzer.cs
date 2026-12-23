@@ -22,6 +22,13 @@ public sealed record Candidate(string Designation, string Name, int Page, int Tu
     public int? SheetNumber { get; init; }
     internal double? OcrScore { get; init; }
     internal double NameOcrScore { get; init; }
+    internal double? NameOcrConfidence { get; init; }
+    internal StampGeometry StampGeometry { get; init; }
+    // OcrConfidence remains the historical admission/ranking value. These readings belong to the displayed fields.
+    internal double? FieldConfidence => (OcrDesignationReading?.Confidence, NameOcrConfidence) switch
+    {
+        ({ } d, { } n) => Math.Min(d, n), (var d, var n) => d ?? n
+    };
     internal TitleTemplate? Template { get; init; }
     internal bool DesignationFromOcr { get; init; }
     internal DesignationReading? OcrDesignationReading { get; init; }
@@ -37,6 +44,9 @@ public sealed record RecognitionResult(RecognitionStatus Status, int PageCount, 
 {
     internal int FailedPageCount { get; init; } // Timing eligibility only, never changes recognition status.
     internal bool HadTimingFallback { get; init; }
+    internal Candidate? SuggestedStamp { get; init; }
+    internal StampFieldHint? FieldHint { get; init; }
+    internal FittedPairAlternative? FittedAlternative { get; init; }
     public string? SourceHash { get; init; }
     public IReadOnlyDictionary<int, PageAlignment>? PageAlignments { get; init; }
     public IReadOnlyDictionary<int, int>? PageTurns { get; init; }
@@ -54,6 +64,10 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         var continuations = new List<Candidate>();
         var incomplete = new List<Candidate>();
         var sheetLayouts = new List<LocatedTitle>();
+        var partialDirect = new List<Candidate>();
+        var partialFitted = new List<Candidate>();
+        var genuineFitted = new HashSet<Candidate>(ReferenceEqualityComparer.Instance);
+        LocatedTitle[] partialLayouts = [];
         var layoutTurns = new List<(int Page, int Turn)>();
         var pageAlignments = options.DetectPageAlignment ? new Dictionary<int, PageAlignment>() : null;
         var recognitionViews = new Dictionary<int, (PageAlignment Alignment, double Width, double Height)>();
@@ -121,6 +135,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                         if (page is null || page.NumberOfImages > 0) scan = raster;
                     }
                     layoutTurns.AddRange(found.Where(title => title.Verified).Select(title => (number, title.Turn)));
+                    if (pages == 1 && scan is not null) partialLayouts = found.Where(t => t.Verified).ToArray();
                     if (options.ReadSheetNumber && pages == 1) sheetLayouts.AddRange(found);
                     if (found.FirstOrDefault(title => title.IsContinuation) is { } continuation)
                     {
@@ -157,7 +172,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                             continue;
                         var regions = location.Regions;
                         var candidate = ReadText(sheet, number, regions, location.Turn, location.Verified)
-                            with { Template = location.Template };
+                            with { Template = location.Template, StampGeometry = location.Verified ? StampGeometry.Grid : StampGeometry.Unknown };
                         if (!location.Verified && location.Template.PageTurn is null)
                         {
                             if (LooksLikeGuessedPair(candidate)) matches.Add(candidate);
@@ -167,6 +182,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                         if (!HasBothFields(candidate) && options.OcrEnabled)
                         {
                             var recognized = ReadOcr(path, candidate, ocr, token, alignment: recognitionAlignment);
+                            if (pages == 1 && scan is not null && location.Verified)
+                                partialDirect.Add(recognized);
                             if (scan is not null && candidate.Name.Length == 0 && recognized.OcrConfidence < .92)
                             {
                                 fittedScans ??= ScanTitleLocator.Find(scan, width, height, templates,
@@ -201,7 +218,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                             if (options.ReadSheetNumber && pages == 1 && stamp.Regions.TitleBlock is { } bounds)
                                 sheetLayouts.Add(new(stamp.Template, bounds.Rotate(stamp.Turn), stamp.Turn, true));
                             var candidate = ReadText(sheet, number, stamp.Regions, stamp.Turn, false)
-                                with { Template = stamp.Template };
+                                with { Template = stamp.Template, StampGeometry = StampGeometry.Fitted };
                             locatedTitle = true;
                             if (!HasBothFields(candidate)) candidate = ReadOcr(path, candidate, ocr, token, stamp, recognitionAlignment);
                             if (!stamp.Template.Title.IsValid)
@@ -210,30 +227,20 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
                                     continuations.Add(candidate);
                                 continue;
                             }
+                            if (partialDirect.Count != 0) partialFitted.Add(candidate);
                             // Preserve separators already read from this same stamp; never invent missing digits or dots.
                             var sameStamp = matches.Where(c => c.Page == number && c.Turn == candidate.Turn &&
                                 c.Regions.TitleBlock is { } previous && stamp.Regions.TitleBlock is { } fitted &&
                                 TitleLocator.SameFrame(previous, fitted) &&
                                 c.Designation.Replace(".", "") == candidate.Designation.Replace(".", "")).ToArray();
-                            var punctuated = sameStamp.Where(c => ValidRecognizedPair(c.Designation, candidate.Name))
-                                .MaxBy(c => c.Designation.Count(ch => ch == '.'));
-                            if (punctuated is not null && punctuated.Designation.Count(ch => ch == '.') >
-                                candidate.Designation.Count(ch => ch == '.'))
-                                candidate = candidate with { Designation = punctuated.Designation,
-                                    DesignationFromOcr = punctuated.DesignationFromOcr,
-                                    Regions = candidate.Regions with { Designation = punctuated.Regions.Designation } };
-                            var clearerName = sameStamp.Where(c => c.Template?.Title == stamp.Template.Title &&
-                                ValidRecognizedPair(candidate.Designation, c.Name))
-                                .MaxBy(c => c.NameOcrScore);
-                            if (clearerName is not null && clearerName.NameOcrScore > candidate.NameOcrScore + .02)
-                                candidate = candidate with { Name = clearerName.Name,
-                                    Regions = candidate.Regions with { Name = clearerName.Regions.Name },
-                                    OcrConfidence = Math.Min(candidate.OcrConfidence ?? 1, clearerName.OcrConfidence ?? 1),
-                                    OcrScore = candidate.OcrScore - candidate.NameOcrScore + clearerName.NameOcrScore,
-                                    NameOcrScore = clearerName.NameOcrScore };
+                            var raw = candidate;
+                            candidate = RefineFittedFields(candidate, sameStamp);
                             if (candidate.OcrConfidence is not < .35 &&
                                 ValidRecognizedPair(candidate.Designation, candidate.Name))
+                            {
                                 fittedMatches.Add(candidate);
+                                if (pages == 1 && StampReview.GenuineFittedPair(raw, candidate)) genuineFitted.Add(candidate);
+                            }
                         }
                         if (fittedMatches.Count > 0)
                         {
@@ -269,6 +276,8 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             .GroupBy(c => (c.Page, c.Turn, c.Regions.TitleBlock))
             .Select(g => g.MaxBy(c => (c.OcrScore ?? c.OcrConfidence ?? 0,
                 c.Designation.Count(ch => ch == '.')))!).ToHashSet();
+        var alternative = pages == 1 && failed == 0 && !hadTimingFallback && scanReadings.Count == 1 && matches.Count > 1
+            ? StampReview.OtherFittedPair(scanReadings.Single(), matches, genuineFitted) : null;
         matches.RemoveAll(c => c.OcrConfidence is not null && c.Regions.TitleBlock is not null && !scanReadings.Contains(c));
         var continuationOnly = matches.Count == 0 && incomplete.Count == 0 && continuations.Count != 0;
         var candidates = matches.Count != 0 ? matches : incomplete.Count != 0 ? incomplete : continuations;
@@ -331,7 +340,17 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             .ToDictionary(group => group.Key, group => group.First().Turn);
         foreach (var group in layoutTurns.GroupBy(layout => layout.Page).Where(group => group.Select(layout => layout.Turn).Distinct().Count() == 1))
             pageTurns.TryAdd(group.Key, group.First().Turn);
-        return new(status, pages, pairs, diagnostic) { FailedPageCount = failed, HadTimingFallback = hadTimingFallback, SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns };
+        var result = new RecognitionResult(status, pages, pairs, diagnostic) { FailedPageCount = failed,
+            HadTimingFallback = hadTimingFallback, SourceHash = sourceHash, PageAlignments = pageAlignments, PageTurns = pageTurns };
+        if (failed != 0 || hadTimingFallback) return result;
+        if (status == RecognitionStatus.Review && pairs.Length == 1 && alternative is not null &&
+            pairs[0].Designation == alternative.Incumbent && pairs[0].Name == alternative.Name)
+            return result with { FittedAlternative = alternative };
+        if (pairs.Length > 1 && pages > 1)
+            return result with { SuggestedStamp = StampReview.Suggest(pairs, layoutTurns) };
+        if (pairs.Length == 0 && pages == 1)
+            return result with { FieldHint = StampReview.AgreedField(partialDirect, partialFitted, layoutTurns, partialLayouts) };
+        return result;
     }
 
     private int? ReadSheetNumber(string path, Candidate candidate, IReadOnlyList<LocatedTitle> layouts,
@@ -462,6 +481,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
         var designation = candidate.Designation;
         var name = candidate.Name;
         var nameScore = 0d;
+        var nameConfidence = candidate.NameOcrConfidence;
         // Rendering just a narrow cell can make PDFium decode a large JPEG at thumbnail resolution.
         var frame = candidate.Regions.TitleBlock.GetValueOrDefault().Rotate(candidate.Turn);
         var stamp = scan is not null ? renderer.Render(path, candidate.Page, frame, 2200, token, scan.Turn, alignment) : null;
@@ -509,11 +529,12 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             }
             name = NormalizeOcrName(result.Text);
             nameScore = result.Score;
+            nameConfidence = result.Confidence;
             confidence = Math.Min(confidence, result.Confidence);
         }
         return candidate with { Designation = designation, Name = name, Method = "OCR",
             DesignationFromOcr = candidate.DesignationFromOcr || candidate.Designation.Length == 0,
-            OcrDesignationReading = designationReading,
+            OcrDesignationReading = designationReading, NameOcrConfidence = nameConfidence,
             OcrConfidence = confidence, OcrScore = designationScore + nameScore, NameOcrScore = nameScore, Verified = false };
 
         bool NeedsNameRetry((string Text, double Confidence, double Score) value) =>
@@ -549,6 +570,26 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             }
             return direct;
         }
+    }
+
+    internal static Candidate RefineFittedFields(Candidate candidate, IReadOnlyList<Candidate> sameStamp)
+    {
+        // Keep legacy text/region/admission choices exactly; carry the matching field evidence with the text.
+        var punctuated = sameStamp.Where(c => ValidRecognizedPair(c.Designation, candidate.Name))
+            .MaxBy(c => c.Designation.Count(ch => ch == '.'));
+        if (punctuated is not null && punctuated.Designation.Count(ch => ch == '.') >
+            candidate.Designation.Count(ch => ch == '.'))
+            candidate = candidate with { Designation = punctuated.Designation,
+                DesignationFromOcr = punctuated.DesignationFromOcr, OcrDesignationReading = punctuated.OcrDesignationReading,
+                Regions = candidate.Regions with { Designation = punctuated.Regions.Designation } };
+        var clearerName = sameStamp.Where(c => c.Template?.Title == candidate.Template?.Title &&
+            ValidRecognizedPair(candidate.Designation, c.Name)).MaxBy(c => c.NameOcrScore);
+        return clearerName is not null && clearerName.NameOcrScore > candidate.NameOcrScore + .02
+            ? candidate with { Name = clearerName.Name, Regions = candidate.Regions with { Name = clearerName.Regions.Name },
+                OcrConfidence = Math.Min(candidate.OcrConfidence ?? 1, clearerName.OcrConfidence ?? 1),
+                OcrScore = candidate.OcrScore - candidate.NameOcrScore + clearerName.NameOcrScore,
+                NameOcrConfidence = clearerName.NameOcrConfidence, NameOcrScore = clearerName.NameOcrScore }
+            : candidate;
     }
 
     internal static bool MayRestoreCyrillicR(string original)
@@ -628,7 +669,7 @@ public sealed class DrawingAnalyzer(DiagnosticLog? log = null)
             margin.Contains(new(inner.X, inner.Y)) && margin.Contains(new(inner.Right, inner.Bottom));
     }
 
-    private static bool LooksLikeGuessedPair(Candidate candidate) =>
+    internal static bool LooksLikeGuessedPair(Candidate candidate) =>
         Regex.IsMatch(candidate.Designation,
             @"^(?=.{3,80}$)(?=.*\d)[\p{L}\d]+(?:[.\u2012\-][\p{L}\d]+)+(?:\s[\p{L}\d]{1,6})?$") &&
         candidate.Name.Length is >= 2 and <= 160 && candidate.Name.Any(char.IsLetter) &&

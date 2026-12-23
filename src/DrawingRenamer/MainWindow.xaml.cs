@@ -934,6 +934,8 @@ public sealed partial class MainWindow : Window
             RefreshCandidates();
             await SelectPageAsync(page);
         }
+        if (e.PropertyName is nameof(DocumentRow.CanInsertStampSuggestion) or nameof(DocumentRow.HasDesignationAlternative) or
+            nameof(DocumentRow.HasCandidateCopyMenu)) RefreshReviewActions();
         if (e.PropertyName == nameof(DocumentRow.AvailableAlignments)) UpdateDeskewButton();
         if (e.PropertyName == nameof(DocumentRow.SheetNumberText))
         {
@@ -945,8 +947,73 @@ public sealed partial class MainWindow : Window
             UpdateRegionGuidance();
     }
 
+    private void CopyDesignationAlternative(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.Busy && current?.CopyableDesignationAlternative is { Length: > 0 } text) CopyReviewedText(text);
+    }
+
+    private void ShowCandidateCopyMenu(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Busy || sender is not FrameworkElement anchor || current is not { HasCandidateCopyMenu: true } row ||
+            row.Result is not { } snapshot) return;
+        // A separate menu, not CandidatePicker: looking at a reading must not select its rotation or crop.
+        var menu = new MenuFlyout();
+        foreach (var candidate in DocumentRow.CopyVariants(snapshot))
+        {
+            var item = new MenuFlyoutSubItem { Text = $"Страница {candidate.Page} · {candidate.Turn * 90}° · {candidate.Designation} · {candidate.Name}" };
+            var evidence = DocumentRow.CandidateCopyEvidence(candidate);
+            ToolTipService.SetToolTip(item, evidence);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(item, evidence);
+            Add("Обе графы (две строки)", CandidateCopyField.Both);
+            Add("Только обозначение", CandidateCopyField.Designation);
+            Add("Только наименование", CandidateCopyField.Name);
+            menu.Items.Add(item);
+
+            void Add(string label, CandidateCopyField field)
+            {
+                var action = new MenuFlyoutItem { Text = label };
+                action.Click += (_, _) =>
+                {
+                    if (!ViewModel.Busy && ReferenceEquals(current, row) &&
+                        row.GetCandidateCopyText(snapshot, candidate, field) is { } value) CopyReviewedText(value);
+                };
+                item.Items.Add(action);
+            }
+        }
+        menu.ShowAt(anchor);
+    }
+
+    private void CopyReviewedText(string text)
+    {
+        try
+        {
+            var data = new DataPackage();
+            data.SetText(text);
+            var options = new ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false };
+            ViewModel.Message = Clipboard.SetContentWithOptions(data, options)
+                ? "Текст скопирован для сверки. Графы не изменены." : "Не удалось записать текст в буфер обмена.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            ViewModel.Message = "Буфер обмена недоступен. Графы не изменены.";
+        }
+    }
+
+    private void InsertStampSuggestion(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.Busy) current?.InsertStampSuggestion();
+    }
+
+    private void RefreshReviewActions()
+    {
+        CandidateCopyButton.Visibility = current?.HasCandidateCopyMenu == true ? Visibility.Visible : Visibility.Collapsed;
+        FittedAlternativePanel.Visibility = current?.HasDesignationAlternative == true ? Visibility.Visible : Visibility.Collapsed;
+        InsertStampSuggestionButton.Visibility = current?.CanInsertStampSuggestion == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RefreshCandidates()
     {
+        RefreshReviewActions();
         refreshingCandidates = true;
         try
         {
